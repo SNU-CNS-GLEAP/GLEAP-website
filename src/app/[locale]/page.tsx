@@ -80,12 +80,12 @@ export default async function Home({ params }: Props) {
   const identityCopy = isEnglish
     ? {
         description:
-          " is an officially recognized undergraduate organization established by the SNU College of Natural Sciences in 2012. Guided by the motto ‘Connect Science, Illuminate the World,’ students plan and carry out every initiative themselves as a self-governing organization.",
+          " is an officially recognized undergraduate organization established by the SNU College of Natural Sciences in 2012. Guided by the motto ‘Connect Science, Illuminate World,’ students plan and carry out every initiative themselves as a self-governing organization.",
         status: "As of 2026, GLEAP consists of ten 14th-cohort members and ten 15th-cohort members.",
       }
     : {
         description:
-          "은 2012년 서울대학교 자연과학대학이 설립한 공인된 학부생 단체로, ‘Connect Science, Illuminate the World’라는 모토 아래 학생들이 직접 모든 활동을 기획하고 실행하는 학생자치단체입니다.",
+          "은 2012년 서울대학교 자연과학대학이 설립한 공인된 학부생 단체로, ‘Connect Science, Illuminate World’라는 모토 아래 학생들이 직접 모든 활동을 기획하고 실행하는 학생자치단체입니다.",
         status: "2026년 현재 14기 10명, 15기 10명으로 구성되어 있습니다.",
       };
 

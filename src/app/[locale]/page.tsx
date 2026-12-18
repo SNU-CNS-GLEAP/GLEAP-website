@@ -8,6 +8,12 @@ import { localize } from "@/lib/localized-text";
 import { defaultHomeContent } from "@/content/managed-site";
 import styles from "./page.module.css";
 
+// 이 페이지는 SSG라 아래 getHomepagePosts()의 DB 조회 결과가 HTML에 그대로 박힌다.
+// 관리자 화면을 거친 변경은 revalidateNewsCache()가 즉시 반영해주지만, Neon 콘솔에서
+// 직접 행을 고치는 등 Server Action을 안 거친 변경까지 덮기 위한 안전망으로 5분마다
+// 재생성하게 둔다. ISR이라 정적 렌더링(●)은 그대로 유지된다.
+export const revalidate = 300;
+
 type Props = {
   params: Promise<{ locale: string }>;
 };

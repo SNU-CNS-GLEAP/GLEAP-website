@@ -745,6 +745,35 @@ next-intl은 기본적으로 요청 헤더에서 locale을 읽기 때문에, 아
 - 확인 방법: `npm run build` 출력에서 admin 제외 전부 `●`(SSG)인지 확인.
   배포 후에는 응답 헤더 `x-vercel-cache: HIT`/`PRERENDER`, `x-vercel-id`에 `iad1`이 없는지 확인
 
+### SSG의 대가: 지운 글이 메인에 남는 문제 (2026-11-25)
+
+**증상**: 관리자 화면에서 공지를 지웠는데 메인 페이지(`/ko`, `/en`)의 "공지사항"·"새소식"
+목록에 그 글이 계속 보였다. `/news` 목록과 상세는 정상(동적 렌더링이라 매 요청 DB 조회).
+
+**원인**: 메인 페이지는 위 원칙대로 SSG라서 `getHomepagePosts()`의 DB 조회 결과가 **빌드
+시점에 HTML로 굳는다**. 그런데 관리자 소식 액션(작성/수정/삭제) 어디에도
+`revalidatePath()`가 없어서, DB 행만 지워지고 그 글이 박힌 메인 HTML은 아무도 버리지
+않았다 — 다음 `main` 배포까지 유령 글이 남는 구조였다. 회원 게시판
+(`member/community/actions.ts`)에는 `revalidatePath`가 꼼꼼히 들어가 있는데 관리자 소식
+쪽만 빠져 있었다.
+
+**고친 방법** (두 겹):
+
+1. `src/lib/revalidate-news.ts`의 `revalidateNewsCache(id?)` — 관리자 소식 액션 3곳
+   (`news/actions.ts`의 삭제, `news/new/actions.ts`, `news/[id]/edit/actions.ts`)에서
+   `redirect()` **직전에** 호출한다(`redirect()`는 예외를 던지므로 그 뒤에 두면 실행되지
+   않는다). **ko/en 두 로케일을 항상 같이 버린다** — 공개 페이지가 언어별로 따로 캐시되므로
+   한쪽만 버리면 반대 언어 메인에 유령 글이 남는다
+2. 메인 페이지에 `export const revalidate = 300` — Neon 콘솔에서 행을 직접 고치는 등
+   Server Action을 안 거친 변경까지 덮는 안전망. **ISR이라 정적 렌더링은 그대로 유지된다**
+   (빌드 출력에서 여전히 `●`, `prerender-manifest.json`의 `/ko`·`/en` 항목이
+   `initialRevalidateSeconds: 300`). `dynamic = "force-dynamic"`은 쓰지 않았다 — 1년에
+   몇 번 바뀌는 공지 때문에 홈을 매 요청 DB 왕복하게 만들 이유가 없다
+
+> **DB에서 읽은 것을 SSG 페이지에 그리는 코드를 새로 추가할 때는 반드시 "이걸 누가
+> 무효화하는가"를 같이 정할 것.** 현재 그런 페이지는 메인 하나뿐이다. 다른 정적 페이지는
+> 전부 `src/content/*`(코드) 기반이라 배포가 곧 갱신이어서 이 문제가 없다
+
 ## 사이트 주소 (robots.txt / sitemap.xml / 정규 URL)
 
 `src/lib/site-metadata.ts`의 `getSiteUrl()` 하나가 `robots.txt`, `sitemap.xml`,

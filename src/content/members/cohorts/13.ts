@@ -5,6 +5,8 @@ export const cohort: Cohort = {
   label: { ko: "13기", en: "13th" },
   description: { ko: "GLEAP 13기 회원 명단입니다.", en: "Roster of GLEAP's 13th generation members." },
   members: [
+    ],
+  hiddenMembers: [
     { surname: { ko: "김", en: "Kim" }, givenName: { ko: "민준", en: "Min-jun" }, department: { ko: "수리과학부", en: "Dept of Mathematical Sciences" } },
     { surname: { ko: "임", en: "Lim" }, givenName: { ko: "하온", en: "Ha-on" }, role: { ko: "부회장", en: "Vice President" }, department: { ko: "생명과학부", en: "Dept of Life Sciences" } },
     { surname: { ko: "김", en: "Kim" }, givenName: { ko: "연우", en: "Yeon-woo" }, role: { ko: "사회공헌팀장", en: "Social Contribution Team Leader" }, department: { ko: "생명과학부", en: "Dept of Life Sciences" } },
@@ -15,5 +17,6 @@ export const cohort: Cohort = {
     { surname: { ko: "조", en: "Jo" }, givenName: { ko: "경아", en: "Kyung-ah" }, role: { ko: "홍보팀장", en: "PR Team Leader" }, department: { ko: "수리과학부", en: "Dept of Mathematical Sciences" } },
     { surname: { ko: "최", en: "Choi" }, givenName: { ko: "일규", en: "Il-gyu" }, role: { ko: "사회공헌팀장", en: "Social Contribution Team Leader" }, department: { ko: "화학부", en: "Dept of Chemistry" } },
     { surname: { ko: "황", en: "Hwang" }, givenName: { ko: "세웅", en: "Se-woong" }, role: { ko: "사회공헌팀장", en: "Social Contribution Team Leader" }, department: { ko: "지구환경과학부", en: "Dept of Earth and Environmental Sciences" } },
+  
   ],
 };

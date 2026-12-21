@@ -37,4 +37,5 @@ export type Cohort = {
   label: LocalizedText;
   description: LocalizedText;
   members: Member[];
+  hiddenMembers: Member[]; // 공개하지 않는 멤버들. 배타적으로 둘 것, 여기 있는 멤버들은 이름 숨기기...
 };

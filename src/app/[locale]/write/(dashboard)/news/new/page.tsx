@@ -21,7 +21,7 @@ export default async function NewPostPage({ params, searchParams }: Props) {
         action={createPostAction.bind(null, locale)}
         types={types}
         submitLabel="게시하기"
-        errorMessage={error ? "분류·한국어 제목·한국어 본문은 필수입니다." : undefined}
+        error={error}
       />
     </main>
   );

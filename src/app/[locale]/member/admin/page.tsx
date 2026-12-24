@@ -41,9 +41,9 @@ export default async function MemberAdminPage({ params }: Props) {
       <div className="flex flex-col gap-8 border-x border-b border-border bg-white p-6 sm:p-9">
 
       {/* 발송 시스템 상태 카드 */}
-      <div className={`border-l-2 p-4 text-sm ${emailConfigured ? "border-emerald-500 bg-emerald-50/50 text-emerald-900" : "border-[#b49347] bg-amber-50/50 text-amber-900"}`}>
+      <div className={`border-l-2 p-4 text-sm ${emailConfigured ? "border-emerald-500 bg-emerald-50/50 text-emerald-900" : "border-accent bg-accent-soft text-primary-deep"}`}>
         <div className="flex items-center gap-2 font-semibold">
-          <span>{emailConfigured ? `✅ ${t("emailConnected")}` : `⚠️ ${t("emailPending")}`}</span>
+          <span>{emailConfigured ? `✅ ${t("emailConnected")}` : `ⓘ ${t("emailPending")}`}</span>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
           {emailConfigured
@@ -151,7 +151,7 @@ export default async function MemberAdminPage({ params }: Props) {
                       </span>
                     )}
                     <span className="text-sm text-muted">({approved.email})</span>
-                    <span className={`rounded px-2 py-0.5 text-xs font-medium ${approved.role === "admin" ? "bg-amber-100 text-amber-900" : "bg-surface text-muted"}`}>
+                    <span className={`rounded px-2 py-0.5 text-xs font-medium ${approved.role === "admin" ? "bg-accent-soft text-primary" : "bg-surface text-muted"}`}>
                       {approved.role === "admin" ? t("adminRole") : t("memberRole")}
                     </span>
                   </div>
@@ -159,7 +159,7 @@ export default async function MemberAdminPage({ params }: Props) {
                     {approved.isRegistered ? (
                       <span className="text-emerald-700 font-medium">✓ {t("registered")}</span>
                     ) : (
-                      <span className="text-amber-700 font-medium">⏳ {t("waiting")}</span>
+                      <span className="text-primary font-medium">◷ {t("waiting")}</span>
                     )}
                   </div>
                 </div>

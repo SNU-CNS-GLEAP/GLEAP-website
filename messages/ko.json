@@ -22,7 +22,7 @@
       "lineOne": "Connect",
       "lineTwo": "Science,",
       "lineThree": "Illuminate",
-      "lineFour": "the World.",
+      "lineFour": "World.",
       "description": "GLEAP은 탁월한 자연과학도들이 지식의 경계를 넘어 배우고, 사회와 나누며, 세계와 연결되는 학생 주도 Honor Society입니다.",
       "primaryCta": "GLEAP 알아보기",
       "secondaryCta": "활동 탐색하기",
@@ -38,7 +38,7 @@
     "intro": {
       "eyebrow": "Who we are",
       "title": "GLEAP",
-      "description": "GLEAP(Global Leadership Program)은 2012년 서울대학교 자연과학대학이 설립한 공인된 학부생 단체로, ‘Connect Science, Illuminate the World’라는 모토 아래 학생들이 직접 모든 활동을 기획하고 실행하는 학생자치단체입니다.",
+      "description": "GLEAP(Global Leadership Program)은 2012년 서울대학교 자연과학대학이 설립한 공인된 학부생 단체로, ‘Connect Science, Illuminate World’라는 모토 아래 학생들이 직접 모든 활동을 기획하고 실행하는 학생자치단체입니다.",
       "cta": "GLEAP의 사람들 만나기"
     },
     "stats": {
@@ -48,22 +48,22 @@
     },
     "programs": {
       "eyebrow": "What we do",
-      "title": "자연과학의 가능성을 세계로 확장하는 세 가지 궤도",
-      "description": "깊이 탐구하고, 아낌없이 나누며, 더 넓은 세계와 연결됩니다. GLEAP의 모든 프로그램은 이 세 방향에서 출발합니다.",
+      "title": "GLEAP은 이런 활동을 합니다",
+      "description": "함께 공부하고, 배운 것을 나누고, 다양한 사람들과 만납니다.",
       "academic": {
-        "tag": "Explore",
         "title": "학술",
-        "description": "전공의 경계를 넘나드는 다양한 활동을 통해 학술적 역량을 강화합니다. 자연과학의 경계를 넓히는 창의적인 연구 활동을 장려합니다."
+        "description": "전공의 경계를 넘나드는 다양한 활동을 통해 학술적 역량을 강화합니다. 자연과학의 경계를 넓히는 창의적인 연구 활동을 장려합니다.",
+        "landingDescription": "학술 세미나와 저널클럽에서 전공이 다른 학생들이 함께 공부합니다. 흥미로운 과학 이야기는 카드뉴스로 만들어 매달 소개합니다."
       },
       "social": {
-        "tag": "Illuminate",
-        "title": "사회 공헌",
-        "description": "과학적 지식을 활용하여 지역 사회의 문제를 해결합니다. 자연과학 콘서트와 같은 프로젝트를 통해 지식 나눔을 실천하며 사회적 가치를 창출합니다."
+        "title": "사회공헌",
+        "description": "과학적 지식을 활용하여 지역 사회의 문제를 해결합니다. 자연과학 콘서트와 같은 프로젝트를 통해 지식 나눔을 실천하며 사회적 가치를 창출합니다.",
+        "landingDescription": "고등학생을 위한 자연과학콘서트를 열고, 청소년 과학 멘토링을 진행합니다. 배운 과학을 더 많은 사람과 나눕니다."
       },
       "exchange": {
-        "tag": "Connect",
         "title": "교류",
-        "description": "서울대학교 커뮤니티 내외부의 파트너 및 동문(Alumni)과 강력한 네트워크를 구축합니다. 다양한 교류 행사를 통해 미래 리더로서의 유대감을 형성합니다."
+        "description": "서울대학교 커뮤니티 내외부의 파트너 및 동문(Alumni)과 강력한 네트워크를 구축합니다. 다양한 교류 행사를 통해 미래 리더로서의 유대감을 형성합니다.",
+        "landingDescription": "다른 이공계 학생단체와 세미나를 열고, 졸업한 선배들과도 만납니다. 전공과 학교, 세대를 넘어 인연을 이어갑니다."
       }
     },
     "global": {
@@ -105,13 +105,9 @@
   },
   "AboutPage": {
     "title": "글립 소개",
-    "eyebrow": "About GLEAP",
-    "lede": "탁월한 자연과학도들이 학문의 경계를 넘어 탐구하고, 배운 것을 사회와 나누며, 세계의 과학도들과 연결되는 학생 주도 공동체입니다.",
-    "storyKicker": "Our foundation",
-    "storyTitle": "과학의 탁월함에 책임과 연결을 더합니다.",
-    "imageAlt": "서울대학교 자연과학대학 건물",
-    "pillarsKicker": "Our principles",
-    "pillarsTitle": "GLEAP을 움직이는 세 가지 방향",
+    "lede": "자연과학도들이 전공을 넘어 함께 탐구하고,\n배운 것을 사회와 나누며, 세계의 과학도와 교류하는 학생 주도 공동체입니다.",
+    "imageAlt": "싱가포르 해외학술문화탐방에 참여한 GLEAP 구성원들",
+    "pillarsTitle": "GLEAP의 세 가지 활동",
     "stats": {
       "founded": "설립",
       "identity": "학생 주도",
@@ -119,16 +115,16 @@
     },
     "values": {
       "academic": {
-        "title": "Explore",
-        "description": "전공의 경계를 넘어 질문하고 서로의 지식을 깊게 만듭니다."
+        "title": "학술",
+        "description": "전공을 넘나들며 질문하고, 서로 아는 것을 나누며 깊이 배웁니다."
       },
       "social": {
-        "title": "Illuminate",
-        "description": "배운 과학을 더 많은 사람과 나누고 새로운 가능성을 밝힙니다."
+        "title": "사회공헌",
+        "description": "배운 과학을 더 많은 사람과 나누고, 새로운 가능성을 찾습니다."
       },
       "exchange": {
-        "title": "Connect",
-        "description": "캠퍼스와 전공, 세대를 넘어 더 넓은 과학 공동체와 연결됩니다."
+        "title": "교류",
+        "description": "캠퍼스와 전공, 세대를 넘어 더 많은 과학도와 만납니다."
       }
     },
     "metaDescription": "서울대학교 자연과학대학 공식 학부생 우수학생단체 GLEAP의 설립 배경과 학생 주도 운영 철학을 소개합니다."
@@ -151,7 +147,7 @@
     "otherCohorts": "기수 선택",
     "contactMessage": "정보 수정이 필요하시면 snucnsgleap@gmail.com 으로 요청해 주세요.",
     "eyebrow": "GLEAP network",
-    "lede": "GLEAP에서 시작된 연결은 활동이 끝난 뒤에도 이어집니다. 기수별 Alumni 명단을 살펴보세요.",
+    "lede": "GLEAP에서 함께한 선배들입니다.",
     "rosterKicker": "Cohort archive",
     "selectCohort": "기수 선택",
     "empty": "아직 등록된 명단이 없습니다.",
@@ -173,28 +169,23 @@
     "overviewKicker": "Three pillars",
     "overviewTitle": "GLEAP의 3가지 활동.",
     "programCount": "{count}개 프로그램",
-    "detailEyebrow": "Program {number}",
     "learnMore": "자세히 보기",
-    "backToAll": "← 활동 소개로",
     "metaDescription": "GLEAP의 학술, 사회공헌, 국내외 교류 활동과 주요 프로그램을 소개합니다."
   },
   "NewsPage": {
     "title": "소식",
-    "eyebrow": "News & stories",
-    "lede": "GLEAP의 새로운 활동과 공지, 과학을 향한 구성원들의 이야기를 전합니다.",
-    "sectionAll": "전체 소식",
-    "filterAll": "전체",
+    "sectionAll": "전체",
     "filterLabel": "소식 분류",
     "searchLabel": "제목 검색어",
     "searchPlaceholder": "제목 검색",
     "search": "검색",
-    "reset": "필터 초기화",
-    "empty": "게시물이 없습니다.",
-    "totalCount": "총 {count}건",
-    "prev": "이전",
-    "next": "다음",
-    "pageOf": "{page} / {totalPages}",
-    "backToList": "← 목록으로",
+    "clearSearch": "검색어 지우기",
+    "empty": "아직 등록된 소식이 없습니다.",
+    "latest": "최근 소식",
+    "viewMore": "더 보기",
+    "prev": "이전 글",
+    "next": "다음 글",
+    "backToList": "목록으로",
     "noEnglishNotice": "이 글은 아직 영어로 번역되지 않았습니다. 한국어 원문을 보여드립니다.",
     "metaDescription": "GLEAP의 최신 공지, 활동 기록, 월간 GLEAP과 과학 이야기를 확인하세요."
   },
@@ -651,13 +642,13 @@
     "retry": "다시 시도"
   },
   "Footer": {
-    "rights": "© {year} GLEAP. All rights reserved.",
+    "rights": "© {year} 서울대학교 자연과학대학 GLEAP",
     "contact": "문의",
-    "developer": "개발",
-    "admin": "관리자",
-    "motto": "Connect Science, Illuminate the World.",
-    "organization": "서울대학교 자연과학대학이 설립한 공식 학부생 우수학생단체. 학문의 경계를 넘어 탐구하고, 사회와 나누며, 세계와 연결됩니다.",
-    "explore": "둘러보기",
-    "location": "서울대학교 자연과학대학"
+    "relatedSites": "관련 사이트",
+    "university": "서울대학교",
+    "college": "자연과학대학",
+    "policies": "정책 문서",
+    "developer": "개발:",
+    "admin": "관리자"
   }
 }

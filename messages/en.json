@@ -22,7 +22,7 @@
       "lineOne": "Connect",
       "lineTwo": "Science,",
       "lineThree": "Illuminate",
-      "lineFour": "the World.",
+      "lineFour": "World.",
       "description": "GLEAP is a student-led Honor Society whose outstanding natural science students learn beyond disciplinary boundaries, share what they learn with society, and connect with the world.",
       "primaryCta": "Discover GLEAP",
       "secondaryCta": "Explore our work",
@@ -38,7 +38,7 @@
     "intro": {
       "eyebrow": "Who we are",
       "title": "GLEAP",
-      "description": "GLEAP (Global Leadership Program) is an officially recognized undergraduate organization established by the SNU College of Natural Sciences in 2012. Guided by the motto ‘Connect Science, Illuminate the World,’ students plan and carry out every initiative themselves as a self-governing organization.",
+      "description": "GLEAP (Global Leadership Program) is an officially recognized undergraduate organization established by the SNU College of Natural Sciences in 2012. Guided by the motto ‘Connect Science, Illuminate World,’ students plan and carry out every initiative themselves as a self-governing organization.",
       "cta": "Meet the people of GLEAP"
     },
     "stats": {
@@ -48,22 +48,22 @@
     },
     "programs": {
       "eyebrow": "What we do",
-      "title": "Three Pathways Expanding the Possibilities of Natural Science Worldwide",
-      "description": "We explore deeply, share generously, and connect globally. Every GLEAP initiative begins along one of these three paths.",
+      "title": "What We Do at GLEAP",
+      "description": "We study together, share what we learn, and meet people from many different backgrounds.",
       "academic": {
-        "tag": "Explore",
         "title": "Academic",
-        "description": "We strengthen our academic capabilities through activities that cross disciplinary boundaries and encourage creative research that expands the frontiers of natural science."
+        "description": "We strengthen our academic capabilities through activities that cross disciplinary boundaries and encourage creative research that expands the frontiers of natural science.",
+        "landingDescription": "Students from different majors study together at academic seminars and journal clubs. Each month, we share fascinating science stories through illustrated card-news posts."
       },
       "social": {
-        "tag": "Illuminate",
         "title": "Social Impact",
-        "description": "We apply scientific knowledge to challenges in local communities. Projects such as the Natural Science Concert put knowledge-sharing into practice and create social value."
+        "description": "We apply scientific knowledge to challenges in local communities. Projects such as the Natural Science Concert put knowledge-sharing into practice and create social value.",
+        "landingDescription": "We host the Natural Science Concert for high school students and run science mentoring programs for young people. We share what we learn in science with more people."
       },
       "exchange": {
-        "tag": "Connect",
         "title": "Exchange",
-        "description": "We build strong networks with partners and alumni within and beyond the Seoul National University community. Through a range of exchange programs, we foster the bonds that connect future leaders."
+        "description": "We build strong networks with partners and alumni within and beyond the Seoul National University community. Through a range of exchange programs, we foster the bonds that connect future leaders.",
+        "landingDescription": "We hold seminars with other science and engineering student organizations and meet with alumni. We build lasting connections across disciplines, universities, and generations."
       }
     },
     "global": {
@@ -105,12 +105,8 @@
   },
   "AboutPage": {
     "title": "About GLEAP",
-    "eyebrow": "About GLEAP",
     "lede": "A student-led community where outstanding young scientists cross disciplinary boundaries, share what they learn with society, and connect with peers around the world.",
-    "storyKicker": "Our foundation",
-    "storyTitle": "We pair scientific excellence with responsibility and connection.",
-    "imageAlt": "A building at the SNU College of Natural Sciences",
-    "pillarsKicker": "Our principles",
+    "imageAlt": "GLEAP members on an academic and cultural exploration in Singapore",
     "pillarsTitle": "Three directions that move GLEAP forward",
     "stats": {
       "founded": "Founded",
@@ -119,16 +115,16 @@
     },
     "values": {
       "academic": {
-        "title": "Explore",
-      "description": "We ask questions across disciplines and deepen one another's knowledge."
+        "title": "Academics",
+        "description": "We ask questions across disciplines, share what we know with one another, and learn deeply together."
       },
       "social": {
-        "title": "Illuminate",
-        "description": "We share science widely and help illuminate new possibilities."
+        "title": "Social Outreach",
+        "description": "We share what we learn in science with more people and discover new possibilities."
       },
       "exchange": {
-        "title": "Connect",
-        "description": "We connect across campuses, disciplines, generations, and borders."
+        "title": "Exchange",
+        "description": "We meet more fellow science students across campuses, disciplines, and generations."
       }
     },
     "metaDescription": "Discover the foundation and student-led philosophy of GLEAP, the official undergraduate Honor Society of the SNU College of Natural Sciences."
@@ -151,7 +147,7 @@
     "otherCohorts": "Generations",
     "contactMessage": "If you need to update your information, please contact us at snucnsgleap@gmail.com",
     "eyebrow": "GLEAP network",
-    "lede": "The connections formed at GLEAP continue long after active membership. Explore our alumni by cohort.",
+    "lede": "Meet the alumni who were part of GLEAP.",
     "rosterKicker": "Cohort archive",
     "selectCohort": "Select a cohort",
     "empty": "No roster has been added yet.",
@@ -173,28 +169,23 @@
     "overviewKicker": "Three pillars",
     "overviewTitle": "GLEAP's Three Activities.",
     "programCount": "{count} programs",
-    "detailEyebrow": "Program {number}",
     "learnMore": "Learn more",
-    "backToAll": "← Back to Activities",
     "metaDescription": "Explore GLEAP's academic, social-impact, and domestic and global exchange programs."
   },
   "NewsPage": {
     "title": "News",
-    "eyebrow": "News & stories",
-    "lede": "Updates, announcements, and stories from GLEAP members pursuing science with curiosity and purpose.",
-    "sectionAll": "All posts",
-    "filterAll": "All",
+    "sectionAll": "All",
     "filterLabel": "News category",
     "searchLabel": "Search titles",
     "searchPlaceholder": "Search by title",
     "search": "Search",
-    "reset": "Clear filters",
-    "empty": "No posts yet.",
-    "totalCount": "{count} posts",
-    "prev": "Previous",
-    "next": "Next",
-    "pageOf": "{page} / {totalPages}",
-    "backToList": "← Back to list",
+    "clearSearch": "Clear search",
+    "empty": "No news has been posted yet.",
+    "latest": "Latest news",
+    "viewMore": "View more",
+    "prev": "Previous post",
+    "next": "Next post",
+    "backToList": "Back to list",
     "noEnglishNotice": "This post hasn't been translated into English yet. Showing the original Korean version below.",
     "metaDescription": "Read the latest GLEAP announcements, activity stories, Monthly GLEAP features, and science writing."
   },
@@ -651,13 +642,13 @@
     "retry": "Try again"
   },
   "Footer": {
-    "rights": "© {year} GLEAP. All rights reserved.",
+    "rights": "© {year} SNU CNS GLEAP",
     "contact": "Contact",
+    "relatedSites": "Related sites",
+    "university": "Seoul National University",
+    "college": "College of Natural Sciences",
+    "policies": "Policies",
     "developer": "Developed by",
-    "admin": "Admin",
-    "motto": "Connect Science, Illuminate the World.",
-    "organization": "The official undergraduate Honor Society established by the SNU College of Natural Sciences. We explore beyond disciplines, give back to society, and connect with the world.",
-    "explore": "Explore",
-    "location": "SNU College of Natural Sciences"
+    "admin": "Admin"
   }
 }

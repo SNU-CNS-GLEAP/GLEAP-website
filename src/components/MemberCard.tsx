@@ -1,73 +1,72 @@
 import Image from "next/image";
+import { MemberContactLinks } from "@/components/MemberContactLinks";
 import type { Member } from "@/content/members";
-import { SNSLinksOrder } from "@/content/members/types";
+import { portraitCrops } from "@/content/members/portrait-crops";
 import { localize } from "@/lib/localized-text";
+import styles from "./MemberRoster.module.css";
 
-type Props = {
-  member: Member;
-  locale: string;
-  labels?: Record<string, string>;
-};
+const photoWidth = 88;
+const photoHeight = 104;
 
-const linkLabels = {
-  linkedin: "IN",
-  github: "GH",
-  tistory: "T",
-  naverblog: "NB",
-  instagram: "IG",
-} as const;
-
-export function MemberCard({ member, locale }: Props) {
+function MemberCard({ member, locale, showPhoto }: { member: Member; locale: string; showPhoto: boolean }) {
   const surname = localize(member.surname, locale);
   const givenName = localize(member.givenName, locale);
-  const name = {
-    text: locale === "ko"
-      ? `${surname.text}${givenName.text}`
-      : `${givenName.text} ${surname.text}`,
-    lang: surname.lang,
-  };
+  const name = locale === "ko"
+    ? `${surname.text}${givenName.text}`
+    : `${givenName.text} ${surname.text}`;
   const department = localize(member.department, locale);
   const role = member.role ? localize(member.role, locale) : null;
-  const links = SNSLinksOrder
-    .map((key) => ({ key, href: member.links?.[key] }))
-    .filter((link): link is { key: (typeof SNSLinksOrder)[number]; href: string } => Boolean(link.href));
+  const crop = member.photo ? portraitCrops[member.photo] : undefined;
+  const photoSize = Math.ceil(Math.max(photoWidth, photoHeight * (crop?.sourceAspect ?? 1)) * (crop?.zoom ?? 1));
 
   return (
-    <li className="flex min-w-0 flex-col items-center gap-2 text-center">
-      {member.photo ? (
-        <div className="relative h-28 w-28 overflow-hidden rounded-full bg-surface">
-          <Image src={member.photo} alt={name.text} fill sizes="112px" className="object-cover" />
+    <li className="flex min-w-0 items-center gap-3 py-5 lg:gap-4">
+      {showPhoto && (
+        <div
+          className="relative shrink-0 overflow-hidden rounded-md bg-[#EEF1F6] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-primary-deep/8"
+          style={{ width: photoWidth, height: photoHeight }}
+          aria-hidden={member.photo ? undefined : true}
+        >
+          {member.photo && (
+            <Image
+              src={member.photo}
+              alt={name}
+              fill
+              sizes={`${photoSize}px`}
+              loading="lazy"
+              className="object-cover"
+              style={crop && {
+                objectPosition: crop.position,
+                transformOrigin: crop.position,
+                transform: `scale(${crop.zoom})`,
+              }}
+            />
+          )}
         </div>
-      ) : (
-        <div className="h-28 w-28 rounded-full bg-surface" aria-hidden />
       )}
-      <span className="text-sm font-medium" lang={name.lang}>{name.text}</span>
-      {role && <span className="text-xs text-primary" lang={role.lang}>{role.text}</span>}
-      <span className="text-xs text-muted" lang={department.lang}>
-        {department.text}
-        {links.length > 0 && <span aria-hidden> · </span>}
-        {links.length > 0 && (
-          <span className="inline-flex gap-1">
-            {links.map(({ key, href }) => (
-              <a
-                key={key}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={key}
-                className="px-0.5 text-[9px] font-semibold text-muted hover:text-primary"
-              >
-                {linkLabels[key]}
-              </a>
-            ))}
-          </span>
-        )}
-      </span>
-      {member.email && (
-        <a href={`mailto:${member.email}`} className="max-w-full truncate text-xs text-muted hover:text-primary hover:underline">
-          {member.email}
-        </a>
-      )}
+      <div className="min-w-0 flex-1 wrap-break-word">
+        <h3 className="text-xl leading-tight font-bold text-primary-deep" lang={surname.lang}>{name}</h3>
+        <p className="mt-1 text-[15px] leading-6 text-muted">
+          {role?.text && <><span lang={role.lang}>{role.text}</span>{" · "}</>}
+          <span lang={department.lang}>{department.text}</span>
+        </p>
+      </div>
+      <MemberContactLinks name={name} email={member.email} links={member.links} />
     </li>
+  );
+}
+
+export function MemberRoster({ members, locale, showPhotos = true }: { members: readonly Member[]; locale: string; showPhotos?: boolean }) {
+  return (
+    <ul className={`${styles.roster} grid grid-cols-1 gap-x-16 sm:grid-cols-2`} role="list">
+      {members.map((member) => (
+        <MemberCard
+          key={`${member.surname.ko}${member.givenName.ko}`}
+          member={member}
+          locale={locale}
+          showPhoto={showPhotos}
+        />
+      ))}
+    </ul>
   );
 }

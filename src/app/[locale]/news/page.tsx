@@ -1,27 +1,55 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { formatContentTemplate, localize } from "@/lib/localized-text";
-import { getPosts, getPostTypes, PAGE_SIZE } from "@/lib/posts";
-import { excerpt } from "@/lib/text";
-import { AdminEditButton } from "@/components/write/AdminEditButton";
-import { PageHero } from "@/components/PageHero";
+import { localize } from "@/lib/localized-text";
 import { localizedAlternates } from "@/lib/site-metadata";
 import { defaultNewsContent } from "@/content/managed-site";
-import { isPostSection, POST_SECTIONS, POST_SECTION_LABELS, type PostSection } from "@/lib/post-sections";
+import { POST_SECTIONS, POST_SECTION_LABELS, type PostSection } from "@/lib/post-sections";
+import { activityNewsTitles } from "@/lib/activity-news";
+import { AdminEditButton } from "@/components/write/AdminEditButton";
+import { publicPageWidth, SectionHeader } from "@/components/SectionHeader";
 import { CsrfField } from "@/components/CsrfField";
+import { getNewsListing, newsHref, newsPostHref, readNewsLocation, type NewsLocation, type NewsPost } from "./news-view";
 import { searchNews } from "./actions";
+import { NewsPostCards } from "./NewsPostCards";
 
 type Props = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ q?: string; type?: string; section?: string; page?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+type PostListProps = {
+  posts: NewsPost[];
+  locale: string;
+  dateFormatter: Intl.DateTimeFormat;
+  from: NewsLocation;
+};
+
+const sections: (PostSection | undefined)[] = [undefined, ...POST_SECTIONS];
+const headingClass = "text-2xl font-bold text-primary-deep";
+
+function PostRows({ posts, locale, dateFormatter, from }: PostListProps) {
+  return (
+    <ul className="divide-y divide-[#E1E6EF]">
+      {posts.map((post) => {
+        const title = localize({ ko: post.titleKo, en: post.titleEn ?? undefined }, locale);
+        return (
+          <li key={post.id} className="py-[22px]">
+            <Link href={newsPostHref(post.id, from)} className="group flex items-baseline justify-between gap-4">
+              <span className="min-w-0 text-lg font-semibold text-primary-deep group-hover:text-primary" lang={title.lang}>{title.text}</span>
+              <time className="shrink-0 text-[15px] text-muted" dateTime={post.publishedAt.toISOString()}>{dateFormatter.format(post.publishedAt)}</time>
+            </Link>
+            <AdminEditButton postId={post.id} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const content = defaultNewsContent;
-  const copy = content.copy[locale === "en" ? "en" : "ko"];
-
+  const copy = defaultNewsContent.copy[locale === "en" ? "en" : "ko"];
   return {
     title: copy.title,
     description: copy.metaDescription,
@@ -32,117 +60,96 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function NewsPage({ params, searchParams }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const content = defaultNewsContent;
-  const copy = content.copy[locale === "en" ? "en" : "ko"];
-
-  const sp = await searchParams;
-  const q = sp.q?.trim() || undefined;
-  const type = sp.type?.trim() || undefined;
-  const sectionRaw = sp.section?.trim();
-  const section: PostSection | undefined = sectionRaw && isPostSection(sectionRaw) ? sectionRaw : undefined;
-  const page = Math.max(1, Number(sp.page) || 1);
-
-  const [{ posts, total, totalPages }, types] = await Promise.all([
-    getPosts({ page, q, type, section }),
-    getPostTypes(),
-  ]).catch(() => [
-    { posts: [], total: 0, totalPages: 1 },
-    [],
-  ] as const);
-
-  const dateFormatter = new Intl.DateTimeFormat(locale === "ko" ? "ko-KR" : "en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-
-  function buildHref(overrides: { page?: string; section?: string }) {
-    const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    if (type) params.set("type", type);
-    const nextSection = overrides.section !== undefined ? overrides.section : (section ?? "");
-    if (nextSection) params.set("section", nextSection);
-    const nextPage = overrides.page;
-    if (nextPage && nextPage !== "1") params.set("page", nextPage);
-    const queryString = params.toString();
-    return queryString ? `/news?${queryString}` : "/news";
-  }
+  const language = locale === "en" ? "en" : "ko";
+  const en = language === "en";
+  const copy = defaultNewsContent.copy[language];
+  const from = readNewsLocation(await searchParams);
+  const { page, ...filters } = from;
+  const { q, type, section, activity } = filters;
+  const { notices, posts, total, totalPages, showOverview } = await getNewsListing(filters, page);
+  const dateFormatter = new Intl.DateTimeFormat(en ? "en-US" : "ko-KR", { year: "numeric", month: "long", day: "numeric" });
+  const listProps = { locale, dateFormatter, from };
+  const cardHeading = activity ? activityNewsTitles[activity][language] : section ? POST_SECTION_LABELS[section][language] : copy.latest;
+  const tabs = sections.map((value) => ({
+    href: newsHref({ q, type, section: value }),
+    label: value ? POST_SECTION_LABELS[value][language] : copy.sectionAll,
+    current: section === value,
+  }));
+  const pageNumbers = [1, page - 1, page, page + 1, totalPages]
+    .filter((value, index, values) => value >= 1 && value <= totalPages && values.indexOf(value) === index)
+    .sort((a, b) => a - b);
 
   return (
-    <main className="page-shell flex-1">
-      <PageHero eyebrow={copy.eyebrow} title={copy.title} description={copy.lede} />
+    <main className={`flex-1 bg-background ${en ? "wrap-break-word" : "break-keep wrap-break-word"}`}>
+      <SectionHeader title={copy.title} navLabel={copy.filterLabel} tabs={tabs} />
 
-      <div className="page-content">
-        <nav aria-label={copy.filterLabel} className="mb-8 flex flex-wrap gap-2 border-b border-border pb-5">
-          <Link href={buildHref({ section: "" })} className={`border px-4 py-2 text-xs font-semibold transition ${!section ? "border-primary-deep bg-primary-deep text-white" : "border-border bg-white text-muted hover:border-primary hover:text-primary"}`}>
-            {copy.sectionAll}
-          </Link>
-          {POST_SECTIONS.map((value) => (
-            <Link key={value} href={buildHref({ section: value })} className={`border px-4 py-2 text-xs font-semibold transition ${section === value ? "border-primary-deep bg-primary-deep text-white" : "border-border bg-white text-muted hover:border-primary hover:text-primary"}`}>
-              {POST_SECTION_LABELS[value][locale === "en" ? "en" : "ko"]}
-            </Link>
-          ))}
-        </nav>
-
-        <form action={searchNews.bind(null, locale)} className="grid gap-3 border-y border-border py-5 sm:grid-cols-[12rem_minmax(0,1fr)_auto]">
+      <div className={`${publicPageWidth} pt-8 pb-16`}>
+        <form action={searchNews.bind(null, locale)} role="search" className="relative ml-auto w-[260px] max-w-full">
           <CsrfField />
-        {section && <input type="hidden" name="section" value={section} />}
-          <label>
-            <span className="sr-only">{copy.filterLabel}</span>
-            <select name="type" defaultValue={type ?? ""} className="min-h-12 w-full border border-border bg-background px-4 text-sm">
-              <option value="">{copy.filterAll}</option>
-              {types.map((tp) => <option key={tp} value={tp}>{tp}</option>)}
-            </select>
-          </label>
-          <label>
-            <span className="sr-only">{copy.searchLabel}</span>
-            <input type="search" name="q" defaultValue={q ?? ""} placeholder={copy.searchPlaceholder} className="min-h-12 w-full border border-border bg-background px-4 text-sm" />
-          </label>
-          <button type="submit" className="form-button-primary">{copy.search}</button>
+          {section && <input type="hidden" name="section" value={section} />}
+          {type && <input type="hidden" name="type" value={type} />}
+          {activity && <input type="hidden" name="activity" value={activity} />}
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" className="pointer-events-none absolute top-1/2 left-3 size-[17px] -translate-y-1/2 text-muted">
+            <circle cx="10.75" cy="10.75" r="6.25" /><path d="m15.25 15.25 4 4" />
+          </svg>
+          <input
+            key={q ?? ""}
+            type="search"
+            name="q"
+            aria-label={copy.searchLabel}
+            defaultValue={q ?? ""}
+            placeholder={copy.searchPlaceholder}
+            className={`h-10 min-h-0! w-full appearance-none rounded-md! border-[#E1E6EF]! py-0! pl-9! [&::-webkit-search-cancel-button]:hidden ${q ? "pr-10!" : "pr-3!"}`}
+          />
+          {q && (
+            <Link href={newsHref({ section, type, activity })} aria-label={copy.clearSearch} className="absolute inset-y-0 right-0 grid w-10 place-items-center text-muted hover:text-primary-deep">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" className="size-4"><path d="m6 6 12 12M18 6 6 18" /></svg>
+            </Link>
+          )}
+          <button type="submit" tabIndex={-1} className="sr-only">{copy.search}</button>
         </form>
 
-        <div className="mt-10 flex items-center justify-between gap-4 border-b-2 border-gold pb-4 text-xs text-muted">
-          <span>{formatContentTemplate(copy.totalCount, { count: total })}</span>
-          {(q || type || section) && <Link href="/news" className="font-medium text-primary hover:underline">{copy.reset}</Link>}
+        <div className="mt-8 space-y-10">
+          {q && <p role="status" className="text-sm text-muted">{en ? `${total} ${total === 1 ? "result" : "results"} for ‘${q}’` : `'${q}' 검색 결과 ${total}건`}</p>}
+          {notices.length > 0 && (
+            <section aria-labelledby="news-notices">
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 id="news-notices" className={headingClass}>{POST_SECTION_LABELS.notice[language]}</h2>
+                <Link href={newsHref({ section: "notice", type })} className="text-sm font-semibold text-primary-deep hover:underline">{copy.viewMore}</Link>
+              </div>
+              <PostRows posts={notices} {...listProps} />
+            </section>
+          )}
+
+          {posts.length > 0 && (q || section === "notice" ? (
+            <PostRows posts={posts} {...listProps} />
+          ) : (
+            <section aria-labelledby="news-cards">
+              <h2 id="news-cards" className={showOverview ? `${headingClass} mb-5` : "sr-only"}>
+                {cardHeading}
+              </h2>
+              <NewsPostCards posts={posts} locale={locale} from={from} editable />
+            </section>
+          ))}
+
+          {!posts.length && !notices.length && <p className="py-12 text-center text-muted">{copy.empty}</p>}
+
+          {totalPages > 1 && (
+            <nav aria-label={en ? "News pages" : "소식 페이지"} className="flex justify-center gap-1 text-sm">
+              {pageNumbers.map((number, index) => (
+                <div key={number} className="flex items-center gap-1">
+                  {index > 0 && number - pageNumbers[index - 1] > 1 && <span aria-hidden="true" className="px-2 text-muted">…</span>}
+                  <Link
+                    href={newsHref({ ...filters, page: number })}
+                    aria-label={en ? `Page ${number}` : `${number}페이지`}
+                    aria-current={number === page ? "page" : undefined}
+                    className={`grid size-10 place-items-center rounded-md font-medium hover:bg-[#EEF1F6] ${number === page ? "bg-[#EEF1F6] font-bold text-primary-deep" : "text-muted"}`}
+                  >{number}</Link>
+                </div>
+              ))}
+            </nav>
+          )}
         </div>
-
-        {posts.length === 0 ? (
-          <div className="grid min-h-64 place-items-center border-b border-border text-sm text-muted">{copy.empty}</div>
-        ) : (
-          <ol>
-            {posts.map((post, index) => {
-              const title = localize({ ko: post.titleKo, en: post.titleEn ?? undefined }, locale);
-              const body = localize({ ko: post.bodyKo, en: post.bodyEn ?? undefined }, locale);
-              return (
-                <li key={post.id} className="group grid gap-4 border-b border-border py-8 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:gap-6">
-                  <span className="font-mono text-[10px] text-accent">{String((page - 1) * PAGE_SIZE + index + 1).padStart(2, "0")}</span>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
-                      <span className={`border px-2 py-1 font-semibold ${post.section === "notice" ? "border-gold text-[#7d6632]" : post.section === "academic" ? "border-accent text-accent" : "border-primary text-primary"}`}>
-                        {POST_SECTION_LABELS[post.section as PostSection][locale === "en" ? "en" : "ko"]}
-                      </span>
-                      <span className="border border-border px-2 py-1">{post.type}</span>
-                      <span>{dateFormatter.format(post.publishedAt)}</span>
-                      {post.authorName && <span>· {post.authorName}</span>}
-                      <AdminEditButton postId={post.id} />
-                    </div>
-                    <Link href={`/news/${post.id}`} className="mt-4 block font-serif text-2xl font-normal tracking-[-.025em] text-primary-deep group-hover:text-primary sm:text-3xl" lang={title.lang}>{title.text}</Link>
-                    <p className="mt-3 line-clamp-2 max-w-3xl text-sm leading-7 text-muted" lang={body.lang}>{excerpt(body.text)}</p>
-                  </div>
-                  <Link href={`/news/${post.id}`} aria-label={title.text} className="hidden self-center text-xl text-muted transition group-hover:translate-x-1 group-hover:text-primary sm:block">→</Link>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-
-        {totalPages > 1 && (
-          <nav aria-label={copy.title} className="mt-10 flex items-center justify-center gap-5 text-sm">
-            {page > 1 ? <Link href={buildHref({ page: String(page - 1) })} className="editorial-link">← {copy.prev}</Link> : <span className="text-muted/50">← {copy.prev}</span>}
-            <span className="font-mono text-xs text-muted">{formatContentTemplate(copy.pageOf, { page, totalPages })}</span>
-            {page < totalPages ? <Link href={buildHref({ page: String(page + 1) })} className="editorial-link">{copy.next} →</Link> : <span className="text-muted/50">{copy.next} →</span>}
-          </nav>
-        )}
       </div>
     </main>
   );

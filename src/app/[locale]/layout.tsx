@@ -5,8 +5,8 @@ import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
+import { activityNavigationItems } from "@/content/activities";
 import {
-  defaultActivitiesContent,
   defaultHomeContent,
   defaultSiteSettings,
 } from "@/content/managed-site";
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const settings = defaultSiteSettings;
   const home = defaultHomeContent;
   const metadataCopy = settings.metadata[locale === "en" ? "en" : "ko"];
-  const title = "GLEAP | Connect Science, Illuminate the World";
+  const title = "GLEAP | Connect Science, Illuminate World";
   const description = metadataCopy.description;
 
   return {
@@ -81,9 +81,8 @@ export default async function RootLayout({
 
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "Accessibility" });
-  const activities = defaultActivitiesContent;
   const settings = defaultSiteSettings;
-  const activityItems = activities.categories.map((category) => {
+  const activityItems = activityNavigationItems.map((category) => {
     const title = localize(category.title, locale);
     return { id: category.id, label: title.text, lang: title.lang };
   });

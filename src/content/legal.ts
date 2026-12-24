@@ -3,7 +3,6 @@ export const legalDocumentKeys = [
   "terms",
   "email-rejection",
   "copyright",
-  "member-consent",
 ] as const;
 
 export type LegalDocumentKey = (typeof legalDocumentKeys)[number];
@@ -233,7 +232,7 @@ const ko: Record<LegalDocumentKey, LegalDocument> = {
         url: "https://www.pipc.go.kr/np/cop/bbs/selectBoardArticle.do?bbsId=BS217&mCode=D010030000&nttId=12018",
       },
     ],
-    related: ["member-consent", "terms"],
+    related: ["terms"],
   },
   terms: {
     title: "이용약관",
@@ -421,99 +420,7 @@ const ko: Record<LegalDocumentKey, LegalDocument> = {
         url: "https://www.copyright.or.kr/customer-center/faq/list.do",
       },
     ],
-    related: ["member-consent", "terms"],
-  },
-  "member-consent": {
-    title: "구성원 정보·사진 공개 동의서",
-    eyebrow: "Operational Consent Form",
-    summary: "구성원 소개와 행사 사진을 공식 홈페이지에 게시하기 전에 사용하는 베타 운영용 동의 양식입니다. 이 페이지 자체는 정보를 전송하거나 저장하지 않습니다.",
-    effectiveDate: EFFECTIVE_DATE_KO,
-    status: "운영용 양식 · 출력하거나 문서로 복제해 서명본을 별도 보관하세요.",
-    sections: [
-      {
-        heading: "1. 공개 대상자",
-        blocks: [
-          {
-            type: "list",
-            items: [
-              "성명: ____________________",
-              "기수·소속: ____________________",
-              "연락 이메일: ____________________",
-              "만 14세 미만 또는 별도 보호가 필요한 미성년자인 경우 법정대리인: ____________________",
-            ],
-          },
-        ],
-      },
-      {
-        heading: "2. 동의하는 공개 항목",
-        blocks: [
-          {
-            type: "list",
-            items: [
-              "□ 이름  □ 사진  □ 학과·전공  □ 기수  □ 직책",
-              "□ 이메일  □ SNS·개인 링크  □ 활동·수상·소개 문구",
-              "□ 행사 단체사진  □ 행사 영상  □ 기타: ____________________",
-            ],
-          },
-        ],
-      },
-      {
-        heading: "3. 공개 목적·매체·기간",
-        blocks: [
-          {
-            type: "list",
-            items: [
-              "목적: GLEAP 구성원 및 공식 활동 소개, 행사 기록과 홍보",
-              "매체: GLEAP 공식 홈페이지 및 해당 홈페이지의 소셜 미디어 미리보기",
-              "기간: □ 재임·활동 기간  □ 졸업·임기 종료 후 ____년  □ 철회 시까지  □ 별도 기간: __________",
-              "공개 범위: 인터넷 이용자 누구나 열람 가능하며 검색엔진·캐시에 일시적으로 남을 수 있음",
-            ],
-          },
-        ],
-      },
-      {
-        heading: "4. 사진 권리 확인",
-        blocks: [
-          {
-            type: "list",
-            items: [
-              "□ 촬영자 또는 저작권자로부터 홈페이지 게시·편집 허락을 받았습니다.",
-              "□ 사진에 식별되는 인물에게 공개 목적·매체·기간을 알렸습니다.",
-              "□ 미성년자가 포함된 경우 필요한 법정대리인 동의를 확인했습니다.",
-              "촬영자·권리자 및 허락 근거: ________________________________",
-            ],
-          },
-        ],
-      },
-      {
-        heading: "5. 동의 철회",
-        blocks: [
-          {
-            type: "paragraph",
-            text: `동의는 선택 사항이며 ${CONTACT_EMAIL}로 언제든 철회하거나 공개 범위 변경을 요청할 수 있습니다. 철회 전까지의 적법한 이용에는 영향을 주지 않으며, 철회 후 GLEAP은 공개 페이지에서 해당 정보를 지체 없이 내립니다. 검색엔진 캐시나 제3자의 적법한 보관본은 반영에 시간이 걸릴 수 있습니다.`,
-          },
-        ],
-      },
-      {
-        heading: "6. 서명",
-        blocks: [
-          {
-            type: "paragraph",
-            text: "위 내용을 이해했으며 선택한 항목의 공개에 동의합니다.",
-          },
-          {
-            type: "list",
-            items: [
-              "동의일: ______년 ____월 ____일",
-              "본인 성명·서명: ________________________________",
-              "법정대리인 성명·서명(해당 시): ________________________________",
-              "GLEAP 확인자: ________________________________",
-            ],
-          },
-        ],
-      },
-    ],
-    related: ["privacy", "copyright"],
+    related: ["terms"],
   },
 };
 
@@ -612,7 +519,7 @@ const en: Record<LegalDocumentKey, LegalDocument> = {
       },
     ],
     references: ko.privacy.references,
-    related: ["member-consent", "terms"],
+    related: ["terms"],
   },
   terms: {
     title: "Terms of Use",
@@ -656,23 +563,7 @@ const en: Record<LegalDocumentKey, LegalDocument> = {
       { heading: "5. Recommended rights records", blocks: [{ type: "list", items: ["File name, photographer or creator, date of capture or creation, and rights holder contact", "Authorized media, purpose, territory, duration and editing scope", "Consent status of people shown and, for minors, the legal guardian's consent status", "The original license or purchase record for fonts, icons and external material"] }] },
     ],
     references: ko.copyright.references,
-    related: ["member-consent", "terms"],
-  },
-  "member-consent": {
-    title: "Member Information & Photo Consent Form",
-    eyebrow: "Operational Consent Form",
-    summary: "A beta form for confirming publication permission before member profiles and event photos are posted. This page itself does not submit or store information.",
-    effectiveDate: EFFECTIVE_DATE_EN,
-    status: "Operational template · Print or copy this form and store signed records separately.",
-    sections: [
-      { heading: "1. Person", blocks: [{ type: "list", items: ["Name: ____________________", "Cohort / affiliation: ____________________", "Contact email: ____________________", "Guardian, if required: ____________________"] }] },
-      { heading: "2. Information you consent to publish", blocks: [{ type: "list", items: ["□ Name  □ Photo  □ Department / major  □ Cohort  □ Role", "□ Email  □ Social or personal links  □ Activity, award or introduction text", "□ Event group photo  □ Event video  □ Other: ____________________"] }] },
-      { heading: "3. Purpose, medium and duration", blocks: [{ type: "list", items: ["Purpose: introduce GLEAP members and official activities, preserve event records and support promotion", "Medium: the GLEAP official website and social-media preview cards generated from that website", "Duration: □ active term  □ ____ years after graduation or term  □ until withdrawal  □ other: __________", "Publication scope: publicly accessible to internet users and may temporarily remain in search-engine results and caches"] }] },
-      { heading: "4. Photograph rights confirmation", blocks: [{ type: "list", items: ["□ Permission to publish and edit the photograph on the website has been obtained from the photographer or copyright owner.", "□ Identifiable people in the photograph were informed of the purpose, medium and duration.", "□ Any required legal guardian consent for minors has been confirmed.", "Photographer or rights holder and basis of permission: ________________________________"] }] },
-      { heading: "5. Withdrawal", blocks: [{ type: "paragraph", text: `Consent is optional. You may withdraw it or request a change to the publication scope at any time by emailing ${CONTACT_EMAIL}. Withdrawal does not affect lawful use that occurred before it, and GLEAP will remove the information from the public page without undue delay. Search-engine caches and lawful copies held by third parties may take additional time to update.` }] },
-      { heading: "6. Signature", blocks: [{ type: "paragraph", text: "I have read and understood the information above and consent to publication of the items I selected." }, { type: "list", items: ["Date of consent: ____ / ____ / ______", "Member name and signature: ________________________________", "Legal guardian name and signature, if applicable: ________________________________", "Verified by GLEAP: ________________________________"] }] },
-    ],
-    related: ["privacy", "copyright"],
+    related: ["terms"],
   },
 };
 

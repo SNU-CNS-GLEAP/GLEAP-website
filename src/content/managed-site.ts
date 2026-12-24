@@ -46,7 +46,10 @@ export type AboutContentDocument = {
   };
   motto: LocalizedText;
   paragraphs: LocalizedText[];
+  heroImage?: string;
   image: string;
+  imageWidth: number;
+  imageHeight: number;
   imageCaption: LocalizedText;
 };
 
@@ -109,7 +112,10 @@ export const defaultAboutContent: AboutContentDocument = {
   stats: { founded: 2012, studentLed: 100, pillars: 3 },
   motto: about.motto,
   paragraphs: about.paragraphs,
-  image: "/home/campus.png",
+  heroImage: undefined,
+  image: defaultHomeContent.assets.hero,
+  imageWidth: 1600,
+  imageHeight: 1066,
   imageCaption: { ko: "서울대학교 자연과학대학", en: "SNU College of Natural Sciences" },
 };
 

@@ -140,7 +140,7 @@ const ko: Record<LegalDocumentKey, LegalDocument> = {
           },
           {
             type: "paragraph",
-            text: "인증 기능은 GLEAP 서버에서 Better Auth 소프트웨어로 처리하고 계정·세션 정보는 위 Neon 데이터베이스에 저장합니다. 현재 프로덕션에는 별도의 이메일 발송 서비스가 연결되어 있지 않습니다. Gmail 또는 Resend 등을 연결하기 전 본 방침의 수탁자와 국외 이전 내용을 먼저 갱신합니다.",
+            text: "인증 기능은 GLEAP 서버에서 Better Auth 소프트웨어로 처리하고 계정·세션 정보는 위 Neon 데이터베이스에 저장합니다. 회원 초대·재인증 메일에는 수신 이메일, 이름, 기수, 역할과 일회용 링크가 포함될 수 있습니다. 메일 발송 서비스를 사용하기 전에 실제 제공자 및 국외 이전 정보를 본 방침에 반영합니다.",
           },
         ],
       },
@@ -567,7 +567,7 @@ const en: Record<LegalDocumentKey, LegalDocument> = {
         heading: "5. Processors and cloud services",
         blocks: [
           { type: "table", headers: ["Provider", "Service", "Scope"], rows: [["Vercel Inc.", "Hosting, deployment, security and server logs; administrator image storage when enabled", "Request data, access/error logs and uploaded images"], ["Neon, Inc.", "PostgreSQL database hosting", "Accounts, profiles, community and operational records"]] },
-          { type: "paragraph", text: "Authentication is handled on GLEAP servers using Better Auth software, while account and session information is stored in the Neon database described above. No separate email delivery provider is currently connected to production. Before Gmail, Resend or another provider is activated, the processor and international-transfer sections of this policy will be updated." },
+          { type: "paragraph", text: "Authentication is handled on GLEAP servers using Better Auth software, while account and session information is stored in the Neon database described above. Invitations and re-verification emails may include an email address, name, cohort, role and one-time link. Provider and international-transfer details must be updated before enabling email delivery." },
         ],
       },
       {

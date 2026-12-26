@@ -1,80 +1,24 @@
 import "server-only";
-
 import { dispatchEmail, isEmailConfigured } from "@/lib/email";
 
-type SendMemberVerificationEmailInput = {
-  email: string;
-  verificationUrl: string;
-};
+export const isMemberEmailConfigured = isEmailConfigured;
 
-type SendMemberInvitationEmailInput = {
-  email: string;
-  inviteUrl: string;
-  name?: string;
-  cohort?: string;
-  role?: string;
-};
-
-export function isMemberEmailConfigured(): boolean {
-  return isEmailConfigured();
-}
-
-const LF = String.fromCharCode(10);
-
-/**
- * 관리자가 회원을 승인했을 때 가입 링크와 함께 보내는 회원가입 초대장
- */
-export async function sendMemberInvitationEmail({
-  email,
-  inviteUrl,
-  name,
-  cohort,
-  role = "member",
-}: SendMemberInvitationEmailInput): Promise<void> {
-  const roleName = role === "admin" ? "운영진" : "회원";
-  const subject = "[GLEAP] 서울대학교 자연과학대학 GLEAP 회원가입 초대장";
-  const greeting = name ? `안녕하세요, ${name}님!` : "안녕하세요!";
-  const cohortText = cohort ? `[기수]: ${cohort}` : "";
-  
-  const text = [
-    greeting,
-    "본 계정이 서울대학교 자연과학대학 우수학생단체 GLEAP 홈페이지에 등록되었습니다.",
-    "",
-    cohortText,
-    `[부여된 권한]: ${roleName}`,
-    "",
-    "아래 링크를 눌러 비밀번호를 설정하고 회원가입을 완료해 주세요:",
-    inviteUrl,
-    "",
-    "※ 이 링크는 본인 전용 초대 링크입니다. 타인에게 공유하지 마세요.",
-    "※ 본인이 요청하지 않았거나 관련이 없다면 이 메일을 무시해 주세요.",
-    "",
-    "- 서울대학교 자연과학대학 GLEAP 운영진 드림",
-  ]
-    .filter((line) => line !== undefined && line !== null)
-    .join(LF);
-
-  await dispatchEmail({ to: email, subject, text });
-}
-
-/**
- * Better Auth 이메일 인증용 메일 발송
- */
-export async function sendMemberVerificationEmail({
-  email,
-  verificationUrl,
-}: SendMemberVerificationEmailInput): Promise<void> {
-  const subject = "[GLEAP] 이메일 인증을 완료해 주세요";
-  const text = [
-    "안녕하세요!",
-    "GLEAP 회원가입을 계속하려면 아래 링크를 눌러 이메일 인증을 완료해 주세요:",
-    "",
-    verificationUrl,
-    "",
-    "※ 본인이 요청하지 않았다면 이 이메일을 무시해 주세요.",
-    "",
-    "- 서울대학교 자연과학대학 GLEAP",
-  ].join(LF);
-
-  await dispatchEmail({ to: email, subject, text });
+export async function sendMemberInvitationEmail(input: {
+  email: string; inviteUrl: string; name?: string; cohort?: string; role: string; locale: string;
+}) {
+  const { email, inviteUrl, name, cohort, role, locale } = input;
+  const en = locale === "en";
+  const lines = [
+    en ? `Hello ${name || "GLEAP member"},` : `안녕하세요, ${name || "GLEAP 회원"}님.`,
+    cohort ?? "",
+    en ? `Access: ${role}` : `권한 • ${role === "admin" ? "운영진" : "회원"}`, "",
+    en ? "Use this one-time link to confirm your email and set your password." :
+      "아래 링크에서 이메일을 확인하고 비밀번호를 설정해 주세요.",
+    inviteUrl, "",
+    en ? "Valid for one hour. Only the latest link works. Do not forward it." :
+      "1시간 동안 유효하며 가장 최근의 링크만 한 번 사용할 수 있습니다. 공유하지 마세요.",
+    en ? "If unexpected, contact GLEAP without using the link." :
+      "예상하지 못한 메일이면 링크를 열지 말고 운영진에게 문의해 주세요.",
+  ];
+  await dispatchEmail({ to: email, subject: en ? "[GLEAP] Confirm your email" : "[GLEAP] 회원 초대 및 본인 확인", text: lines.join("\n") });
 }

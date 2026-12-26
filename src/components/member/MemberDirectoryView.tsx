@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { cohortNumber } from "@/lib/member-policy";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 type Profile = {
+  photo: string | null;
   userId: string;
   name: string;
   cohort: string | null;
@@ -16,20 +18,9 @@ type Profile = {
 };
 
 type Props = {
+  activeCohorts: number[];
   profiles: Profile[];
 };
-
-function getMemberPhotoPath(
-  cohort?: string | null,
-  name?: string | null
-): string | null {
-  if (!name || name.includes("관리자") || name.includes("GLEAP")) return null;
-  const cleanCohort = cohort ? cohort.replace(/[^0-9]/g, "") : "";
-  if (cleanCohort) {
-    return `/members/${cleanCohort}${name}.jpg`;
-  }
-  return `/members/${name}.jpg`;
-}
 
 function getInstagramLink(
   idOrUrl?: string | null
@@ -90,7 +81,7 @@ function parseInterestsAndHobbies(rawInterests?: string[] | null): {
   return { academic, hobbies };
 }
 
-export function MemberDirectoryView({ profiles }: Props) {
+export function MemberDirectoryView({ profiles, activeCohorts }: Props) {
   const t = useTranslations("MemberArea");
   const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
 
@@ -113,40 +104,16 @@ export function MemberDirectoryView({ profiles }: Props) {
     };
   }, [selectedProfile]);
 
-  // 1. 관리자 / 공식 계정
-  const adminProfiles = profiles.filter(
-    (p) =>
-      p.name.includes("관리자") ||
-      p.name.includes("GLEAP") ||
-      (!p.cohort && p.role === "admin")
-  );
-
-  // 2. 현재 활동 기수 (15기 Junior, 14기 Senior)
-  const active15Profiles = profiles.filter(
-    (p) =>
-      !adminProfiles.includes(p) &&
-      (p.cohort === "15기" || p.cohort === "15")
-  );
-  const active14Profiles = profiles.filter(
-    (p) =>
-      !adminProfiles.includes(p) &&
-      (p.cohort === "14기" || p.cohort === "14")
-  );
-
-  // 3. 역대 회원 및 기타 기수 (13기 이하 또는 기타)
-  const alumniProfiles = profiles.filter(
-    (p) =>
-      !adminProfiles.includes(p) &&
-      !active15Profiles.includes(p) &&
-      !active14Profiles.includes(p)
-  );
+  const adminProfiles = profiles.filter((p) => p.role === "admin" && !p.cohort);
+  const groups = activeCohorts.map((id) => ({
+    id, people: profiles.filter((p) => cohortNumber(p.cohort) === id),
+  }));
+  const alumniProfiles = profiles.filter((p) => !adminProfiles.includes(p) &&
+    !activeCohorts.includes(cohortNumber(p.cohort) ?? -1));
 
   function renderMemberCompactCard(profile: Profile) {
-    const isOfficialAdmin =
-      profile.name.includes("관리자") || profile.name.includes("GLEAP");
-    const photoPath = isOfficialAdmin
-      ? "/logo_gleap.png"
-      : getMemberPhotoPath(profile.cohort, profile.name);
+    const isOfficialAdmin = adminProfiles.includes(profile);
+    const photoPath = profile.photo;
 
     return (
       <button
@@ -220,15 +187,8 @@ export function MemberDirectoryView({ profiles }: Props) {
   const selectedInstagram = selectedProfile
     ? getInstagramLink(selectedProfile.instagramUrl)
     : null;
-  const selectedPhotoPath = selectedProfile
-    ? selectedProfile.name.includes("관리자") ||
-      selectedProfile.name.includes("GLEAP")
-      ? "/logo_gleap.png"
-      : getMemberPhotoPath(selectedProfile.cohort, selectedProfile.name)
-    : null;
-  const isSelectedAdmin =
-    selectedProfile?.name.includes("관리자") ||
-    selectedProfile?.name.includes("GLEAP");
+  const selectedPhotoPath = selectedProfile?.photo;
+  const isSelectedAdmin = selectedProfile && adminProfiles.includes(selectedProfile);
 
   return (
     <>
@@ -249,49 +209,17 @@ export function MemberDirectoryView({ profiles }: Props) {
           </section>
         )}
 
-        {/* 2. 현재 활동 기수 (15기 Junior & 14기 Senior) */}
-        {(active15Profiles.length > 0 || active14Profiles.length > 0) && (
+        {groups.some((group) => group.people.length > 0) && (
           <section className="flex flex-col gap-6">
-            <div className="flex items-center gap-2 border-b border-border pb-3">
-              <span className="font-serif text-xl text-primary/50">II</span>
-              <h2 className="font-serif text-xl text-primary-deep">
-                {t("activeMembers")}
-              </h2>
-            </div>
-
-            {/* 15기 */}
-            {active15Profiles.length > 0 && (
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="border-l-2 border-primary pl-3 text-xs font-bold uppercase tracking-[.12em] text-primary">
-                    {t("juniorCohort")}
-                  </span>
-                  <span className="text-xs text-muted">
-                    {t("memberCount", { count: active15Profiles.length })}
-                  </span>
-                </div>
-                <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {active15Profiles.map(renderMemberCompactCard)}
-                </div>
+            <h2 className="border-b border-border pb-3 font-serif text-xl text-primary-deep">{t("activeMembers")}</h2>
+            {groups.map(({ id, people }, i) => people.length > 0 && (
+              <div key={id} className="flex flex-col gap-3">
+                <h3 className="border-l-2 border-primary pl-3 text-xs font-bold text-primary">
+                  {t(i === 0 ? "juniorCohort" : "seniorCohort", { id })} · {t("memberCount", { count: people.length })}
+                </h3>
+                <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">{people.map(renderMemberCompactCard)}</div>
               </div>
-            )}
-
-            {/* 14기 */}
-            {active14Profiles.length > 0 && (
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="border-l-2 border-primary/40 pl-3 text-xs font-bold uppercase tracking-[.12em] text-primary-deep">
-                    {t("seniorCohort")}
-                  </span>
-                  <span className="text-xs text-muted">
-                    {t("memberCount", { count: active14Profiles.length })}
-                  </span>
-                </div>
-                <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {active14Profiles.map(renderMemberCompactCard)}
-                </div>
-              </div>
-            )}
+            ))}
           </section>
         )}
 

@@ -1,3 +1,4 @@
+import { withPublicLinks } from "@/lib/public-roster";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AlumniCohortBrowser } from "@/components/AlumniCohortBrowser";
@@ -27,7 +28,7 @@ export default async function AlumniPage({ params }: Props) {
   const labels = await getTranslations("MemberCard");
   const content = defaultMembersContent;
   const copy = content.alumniCopy[locale === "en" ? "en" : "ko"];
-  const sortedCohorts = [...content.cohorts].sort((a, b) => a.id - b.id);
+  const sortedCohorts = (await withPublicLinks(content.cohorts)).sort((a, b) => a.id - b.id);
   const latestCohortId = Math.max(...sortedCohorts.map((cohort) => cohort.id));
   const alumniCohorts = sortedCohorts.filter(
     (cohort) => cohort.id <= latestCohortId - content.currentCohortCount,

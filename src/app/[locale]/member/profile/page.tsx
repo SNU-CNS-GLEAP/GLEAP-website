@@ -27,6 +27,9 @@ export default async function MyMemberProfilePage({ params }: Props) {
 
       <MemberProfileForm
         defaultValues={{
+          publishLinks: profile?.publishLinks ?? false,
+          linked: Boolean(profile?.rosterId),
+          assignedCohort: profile?.assignedCohort,
           name: profile?.name ?? member.user.name,
           cohort: profile?.cohort ?? "",
           bio: profile?.bio ?? "",

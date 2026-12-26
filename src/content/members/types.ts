@@ -4,6 +4,8 @@ import type { LocalizedText } from "@/lib/localized-text";
 // 타입 확인하고 입력하세요! 에러가 뜬다면 여기서 났을 것.
 
 export type Member = {
+  // 발급 후에는 이름 변경·기수 이동 시에도 유지하고 다른 사람에게 재사용하지 않는다.
+  rosterId?: string;
   surname: LocalizedText;
   givenName: LocalizedText;
   role?: LocalizedText;

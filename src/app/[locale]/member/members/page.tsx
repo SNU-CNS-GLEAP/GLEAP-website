@@ -1,3 +1,4 @@
+import { currentCohorts } from "@/content/members";
 import { Link } from "@/i18n/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { requireMember } from "@/lib/member-auth";
@@ -47,7 +48,7 @@ export default async function MemberDirectoryPage({ params }: Props) {
           </p>
         </div>
       ) : (
-        <MemberDirectoryView profiles={profiles} />
+        <MemberDirectoryView profiles={profiles} activeCohorts={currentCohorts.map((c) => c.id).sort((a,b) => b-a)} />
       )}
     </main>
   );

@@ -64,6 +64,13 @@
       "when": 1788152242444,
       "tag": "0008_add_member_access_cohort",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798233600000,
+      "tag": "0009_member_proof",
+      "breakpoints": true
     }
   ]
 }

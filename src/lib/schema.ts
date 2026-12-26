@@ -115,10 +115,20 @@ export const authVerifications = pgTable("verification", {
 });
 
 // 운영진이 승인한 이메일 목록. 이 테이블에 있는 이메일만 회원가입할 수 있다.
-// 초대 메일 자동 발송은 나중에 붙여도 이 승인 구조는 그대로 사용한다.
+// 접근 중지는 계정 및 게시물을 삭제하지 않는다.
 export const memberAccess = pgTable("member_access", {
   id: uuid("id").primaryKey().defaultRandom(),
   email: text("email").notNull().unique(),
+  // 기존 계정도 새 초대 인증을 마칠 때까지 verifiedAt이 비어 있다.
+  invitedName: text("invited_name"),
+  rosterId: text("roster_id").unique(),
+  inviteHash: text("invite_hash").unique(),
+  inviteExpiresAt: timestamp("invite_expires_at", { withTimezone: true }),
+  inviteStatus: text("invite_status"),
+  inviteRequestedAt: timestamp("invite_requested_at", { withTimezone: true }),
+  verifiedUserId: text("verified_user_id").unique(),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  suspendedAt: timestamp("suspended_at", { withTimezone: true }),
   cohort: text("cohort"),
   role: text("role").notNull().default("member"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -134,6 +144,7 @@ export const memberProfiles = pgTable("member_profiles", {
   cohort: text("cohort"),
   bio: text("bio"),
   interests: text("interests").array().notNull().default([]),
+  publishLinks: boolean("publish_links").notNull().default(false),
   instagramUrl: text("instagram_url"),
   githubUrl: text("github_url"),
   role: text("role").notNull().default("member"),

@@ -1,12 +1,14 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { assertCsrfToken } from "@/lib/csrf";
-import { getMemberInvitationBaseUrl, requireMember } from "@/lib/member-auth";
-import { isMemberEmailConfigured, sendMemberInvitationEmail } from "@/lib/member-email";
+import { requireMember } from "@/lib/member-auth";
+import { issueInvitation } from "@/lib/member-invitations";
+import { assignedProfile } from "@/lib/member-roster";
+import { cohortNumber } from "@/lib/member-policy";
 import {
   authUsers,
   memberActivityLogs,
@@ -30,7 +32,7 @@ function requiredText(formData: FormData, key: string, maxLength: number) {
 
 function approvedEmail(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 320) {
+  if (!/^[^\s@<>;,]+@[^\s@<>;,]+\.[^\s@<>;,]+$/.test(email) || email.length > 254) {
     throw new Error("올바른 이메일 주소를 입력해 주세요.");
   }
   return email;
@@ -45,7 +47,7 @@ function cleanInstagramUsername(value: unknown): string | null {
     .replace(/^@/, "")
     .replace(/\/.*$/, "")
     .trim();
-  return cleaned ? cleaned : null;
+  return /^[a-z0-9._]{1,30}$/i.test(cleaned) ? cleaned : null;
 }
 
 // 프로필 링크에는 웹 주소만 저장해 잘못된 프로토콜 입력을 막는다.
@@ -55,7 +57,8 @@ function optionalUrl(formData: FormData, key: string) {
 
   try {
     const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+    return url.protocol === "https:" && ["github.com", "www.github.com"].includes(url.hostname) &&
+      !url.username && !url.password && !url.port ? url.toString() : null;
   } catch {
     return null;
   }
@@ -248,7 +251,12 @@ export async function updateMyProfile(locale: string, formData: FormData) {
   const member = await requireMember(locale);
 
   const name = requiredText(formData, "name", 80);
-  const cohort = String(formData.get("cohort") ?? "").trim().slice(0, 40) || null;
+  const [approval] = await db.select({ cohort: memberAccess.cohort, rosterId: memberAccess.rosterId })
+    .from(memberAccess).where(eq(memberAccess.verifiedUserId, member.user.id)).limit(1);
+  if (!approval) throw new Error("승인 정보가 없습니다.");
+  const requested = cohortNumber(String(formData.get("cohort") ?? ""));
+  const cohort = approval.cohort || (requested ? `${requested}기` : null);
+  const publishLinks = Boolean(approval.rosterId && formData.get("publishLinks") === "on");
   const position = String(formData.get("position") ?? "").trim().slice(0, 80);
   const bioText = String(formData.get("bio") ?? "").trim().slice(0, 500);
 
@@ -281,174 +289,115 @@ export async function updateMyProfile(locale: string, formData: FormData) {
   const instagramUrl = cleanInstagramUsername(formData.get("instagramUrl"));
   const githubUrl = optionalUrl(formData, "githubUrl");
 
-  await db
-    .insert(memberProfiles)
-    .values({
-      userId: member.user.id,
-      name,
-      cohort,
-      bio,
-      interests,
-      instagramUrl,
-      githubUrl,
-      role: member.role,
-      updatedAt: new Date(),
-    })
-    .onConflictDoUpdate({
-      target: memberProfiles.userId,
-      set: {
-        name,
-        cohort,
-        bio,
-        interests,
-        instagramUrl,
-        githubUrl,
-        updatedAt: new Date(),
-      },
-    });
-
+  const profile = { name, cohort, bio, interests, instagramUrl, githubUrl, publishLinks, updatedAt: new Date() };
+  // 프로필, 게시판 작성자와 로그인 후 인사말에 같은 이름이 표시되도록 함께 저장한다.
+  await db.batch([
+    db.insert(memberProfiles).values({ ...profile, userId: member.user.id, role: member.role })
+      .onConflictDoUpdate({ target: memberProfiles.userId, set: profile }),
+    db.update(authUsers).set({ name, updatedAt: new Date() }).where(eq(authUsers.id, member.user.id)),
+  ]);
   await writeActivity(member.user.id, "update", "member_profile", member.user.id);
-  revalidatePath(`/${locale}/member`);
-  revalidatePath(`/${locale}/member/profile`);
-  revalidatePath(`/${locale}/member/members`);
+  revalidatePath("/[locale]/member", "layout");
+  revalidatePath("/[locale]/members", "page");
+  revalidatePath("/[locale]/members/alumni", "page");
+  revalidatePath("/[locale]/members/alumni/[id]", "page");
   redirect(`/${locale}/member/profile`);
 }
 
-/**
- * 운영진 승인 목록 관리 및 가입 초대장 발송 기능.
- * 이름, 기수, 이메일, 역할을 함께 등록하여 프로필 및 구성원 데이터와 안전하게 연동한다.
- */
+async function operator(locale: string, formData: FormData) {
+  await assertCsrfToken(formData);
+  const member = await requireMember(locale);
+  if (member.role !== "admin") throw new Error("운영진 권한이 필요합니다.");
+  return member.user;
+}
+
+function finishAdmin(locale: string, status: string): never {
+  revalidatePath("/[locale]/member", "layout");
+  redirect(`/${locale === "ko" ? "ko" : "en"}/member/admin?status=${status}`);
+}
+
+// 이미 존재하는 주소의 역할이나 명단 연결을 실수로 덮어쓰지 않는다.
 export async function approveMemberEmail(locale: string, formData: FormData) {
-  await assertCsrfToken(formData);
-  const member = await requireMember(locale);
-  if (member.role !== "admin") throw new Error("운영진 권한이 필요합니다.");
-
+  const admin = await operator(locale, formData);
   const email = approvedEmail(formData);
-  const name = String(formData.get("name") ?? "").trim();
-  const cohort = String(formData.get("cohort") ?? "").trim().slice(0, 40) || null;
+  const details = assignedProfile(String(formData.get("rosterId") ?? ""), requiredText(formData, "name", 80),
+    String(formData.get("cohort") ?? "").trim());
   const role = formData.get("role") === "admin" ? "admin" : "member";
-  const sendInvite = formData.get("sendInvite") === "true" || formData.get("sendInvite") === "on";
-
-  await db
-    .insert(memberAccess)
-    .values({ email, cohort, role, updatedAt: new Date() })
-    .onConflictDoUpdate({
-      target: memberAccess.email,
-      set: { cohort, role, updatedAt: new Date() },
-    });
-
-  // 이미 가입한 회원이 있다면 프로필 정보(이름, 기수, 권한)를 함께 동기화한다.
-  const [existingUser] = await db
-    .select({ id: authUsers.id })
-    .from(authUsers)
-    .where(eq(authUsers.email, email))
-    .limit(1);
-
-  if (existingUser) {
-    if (name) {
-      await db.update(authUsers).set({ name, updatedAt: new Date() }).where(eq(authUsers.id, existingUser.id));
-    }
-    await db
-      .insert(memberProfiles)
-      .values({
-        userId: existingUser.id,
-        name: name || "회원",
-        cohort: cohort || null,
-        role,
-        updatedAt: new Date(),
-      })
-      .onConflictDoUpdate({
-        target: memberProfiles.userId,
-        set: {
-          ...(name ? { name } : {}),
-          ...(cohort ? { cohort } : {}),
-          role,
-          updatedAt: new Date(),
-        },
-      });
-  }
-
-  await writeActivity(member.user.id, "approve", "member_access", email);
-
-  // 초대 메일 자동 발송
-  if (sendInvite && isMemberEmailConfigured()) {
-    const params = new URLSearchParams();
-    params.set("email", email);
-    if (name) params.set("name", name);
-    if (cohort) params.set("cohort", cohort);
-
-    const inviteUrl = `${getMemberInvitationBaseUrl()}/${locale}/member/signup?${params.toString()}`;
-    try {
-      await sendMemberInvitationEmail({ email, inviteUrl, name, cohort: cohort ?? undefined, role });
-      await writeActivity(member.user.id, "send_invite_email", "member_access", email);
-    } catch (err) {
-      console.error("초대 메일 발송 실패:", err);
-    }
-  }
-
-  revalidatePath(`/${locale}/member/admin`);
+  const [created] = await db.insert(memberAccess).values({ ...details, email, role })
+    .onConflictDoNothing().returning({id:memberAccess.id});
+  if (!created) finishAdmin(locale, "duplicate");
+  await writeActivity(admin.id, "approve", "member_access", created.id);
+  const status = formData.has("sendInvite") ? await issueInvitation(email, locale) : "unsent";
+  finishAdmin(locale, status);
 }
 
-/**
- * 운영진이 특정 회원에게 초대 메일을 다시 발송한다.
- */
 export async function resendMemberInvitation(locale: string, email: string, formData: FormData) {
-  await assertCsrfToken(formData);
-  const member = await requireMember(locale);
-  if (member.role !== "admin") throw new Error("운영진 권한이 필요합니다.");
-
-  const [approved] = await db
-    .select({
-      email: memberAccess.email,
-      role: memberAccess.role,
-      name: memberProfiles.name,
-      cohort: memberProfiles.cohort,
-    })
-    .from(memberAccess)
-    .leftJoin(authUsers, eq(memberAccess.email, authUsers.email))
-    .leftJoin(memberProfiles, eq(authUsers.id, memberProfiles.userId))
-    .where(eq(memberAccess.email, email))
-    .limit(1);
-
-  if (!approved) throw new Error("승인 명단에 없는 이메일입니다.");
-
-  if (!isMemberEmailConfigured()) {
-    throw new Error("이메일 발송 설정이 완료되지 않았습니다.");
-  }
-
-  const params = new URLSearchParams();
-  params.set("email", email);
-  if (approved.name) params.set("name", approved.name);
-  if (approved.cohort) params.set("cohort", approved.cohort);
-
-  const inviteUrl = `${getMemberInvitationBaseUrl()}/${locale}/member/signup?${params.toString()}`;
-  await sendMemberInvitationEmail({
-    email,
-    inviteUrl,
-    name: approved.name ?? undefined,
-    cohort: approved.cohort ?? undefined,
-    role: approved.role,
-  });
-  await writeActivity(member.user.id, "resend_invite_email", "member_access", email);
-  revalidatePath(`/${locale}/member/admin`);
+  const admin = await operator(locale, formData);
+  const status = await issueInvitation(email, locale);
+  const [access] = await db.select({id:memberAccess.id}).from(memberAccess).where(eq(memberAccess.email, email)).limit(1);
+  if (access) await writeActivity(admin.id, `invite_${status}`, "member_access", access.id);
+  finishAdmin(locale, status);
 }
 
-/**
- * 운영진이 승인 명단에서 회원을 삭제(접근 권한 회수 및 계정 정리)한다.
- */
-export async function removeMemberAccess(locale: string, email: string, formData: FormData) {
-  await assertCsrfToken(formData);
-  const member = await requireMember(locale);
-  if (member.role !== "admin") throw new Error("운영진 권한이 필요합니다.");
-
-  if (email === "snucnsgleap@gmail.com") {
-    throw new Error("기본 관리자 계정은 삭제할 수 없습니다.");
+// 공개 구성원 ID는 운영진만 배정한다. 기존 동의는 연결 대상이 달라지면 취소한다.
+export async function editMemberAccess(locale: string, id: string, formData: FormData) {
+  const admin = await operator(locale, formData);
+  const [record] = await db.select().from(memberAccess).where(eq(memberAccess.id, id)).limit(1);
+  if (!record || record.suspendedAt) finishAdmin(locale, "unavailable");
+  const details = assignedProfile(String(formData.get("rosterId") ?? ""), requiredText(formData, "name", 80),
+    String(formData.get("cohort") ?? "").trim());
+  const role = formData.get("role") === "admin" ? "admin" : "member";
+  if (role !== record.role && (record.verifiedUserId === admin.id || record.email === "snucnsgleap@gmail.com")) {
+    finishAdmin(locale, "protected");
   }
+  if (details.rosterId && details.rosterId !== record.rosterId) {
+    const [used] = await db.select({ id: memberAccess.id }).from(memberAccess).where(eq(memberAccess.rosterId, details.rosterId)).limit(1);
+    if (used) finishAdmin(locale, "duplicate");
+  }
+  // 역할 변경 또는 명단 정정 시 보류 중인 링크는 폐기한다.
+  await db.execute(sql`
+    WITH changed AS (
+      UPDATE member_access SET invited_name=${details.invitedName}, roster_id=${details.rosterId},
+        cohort=${details.cohort}, role=${role}, invite_hash=NULL, invite_expires_at=NULL,
+        invite_status=CASE WHEN verified_at IS NULL THEN 'unsent' ELSE 'active' END,
+        invite_requested_at=NULL, updated_at=now()
+      WHERE id=${id} AND suspended_at IS NULL RETURNING verified_user_id, cohort, role
+    )
+    UPDATE member_profiles p SET cohort=c.cohort, role=c.role, updated_at=now(),
+      publish_links=CASE WHEN ${details.rosterId !== record.rosterId} THEN false ELSE p.publish_links END
+    FROM changed c WHERE p.user_id=c.verified_user_id
+  `);
+  await writeActivity(admin.id, "edit_access", "member_access", id);
+  finishAdmin(locale, "saved");
+}
 
-  // 승인 목록에서 삭제하고, 가입된 계정이 있다면 user 테이블에서 삭제 (member_profiles 등 자동 연쇄 삭제)
-  await db.delete(authUsers).where(eq(authUsers.email, email));
-  await db.delete(memberAccess).where(eq(memberAccess.email, email));
-  await writeActivity(member.user.id, "revoke", "member_access", email);
-  revalidatePath(`/${locale}/member/admin`);
-  revalidatePath(`/${locale}/member/members`);
+// 계정을 삭제하지 않는다. 게시글·댓글은 보존하고 접근 및 세션만 회수한다.
+export async function removeMemberAccess(locale: string, email: string, formData: FormData) {
+  const admin = await operator(locale, formData);
+  if (email === admin.email.toLowerCase() || email === "snucnsgleap@gmail.com") finishAdmin(locale, "protected");
+  await db.execute(sql`
+    WITH stopped AS (
+      UPDATE member_access SET suspended_at=now(), verified_at=NULL, verified_user_id=NULL,
+        invite_hash=NULL, invite_expires_at=NULL, invite_status='suspended', updated_at=now()
+      WHERE email=${email} RETURNING email
+    ), private_links AS (
+      UPDATE member_profiles p SET publish_links=false, updated_at=now()
+      FROM "user" u, stopped a WHERE u.email=a.email AND p.user_id=u.id
+    )
+    DELETE FROM "session" s USING "user" u, stopped a WHERE u.email=a.email AND s.user_id=u.id
+  `);
+  const [row] = await db.select({id:memberAccess.id}).from(memberAccess).where(eq(memberAccess.email,email)).limit(1);
+  if (row) await writeActivity(admin.id, "suspend", "member_access", row.id);
+  finishAdmin(locale, "suspended");
+}
+
+export async function restoreMemberAccess(locale: string, id: string, formData: FormData) {
+  const admin = await operator(locale, formData);
+  const [record] = await db.update(memberAccess).set({
+    suspendedAt: null, inviteStatus: "unsent", inviteRequestedAt: null, updatedAt: new Date(),
+  }).where(and(eq(memberAccess.id, id), sql`${memberAccess.suspendedAt} is not null`))
+    .returning({ email: memberAccess.email });
+  if (!record) finishAdmin(locale, "unavailable");
+  await writeActivity(admin.id, "restore", "member_access", id);
+  finishAdmin(locale, await issueInvitation(record.email, locale));
 }

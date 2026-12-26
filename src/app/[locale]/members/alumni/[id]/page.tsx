@@ -1,3 +1,4 @@
+import { withPublicLinks } from "@/lib/public-roster";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { alumniCohorts } from "@/content/members";
@@ -18,7 +19,7 @@ export default async function AlumniCohortPage({ params }: Props) {
   const { locale, id } = await params;
   setRequestLocale(locale);
 
-  const cohort = alumniCohorts.find((c) => c.id === Number(id));
+  const cohort = (await withPublicLinks(alumniCohorts)).find((c) => c.id === Number(id));
   if (!cohort) {
     notFound();
   }

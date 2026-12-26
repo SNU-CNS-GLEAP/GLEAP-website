@@ -1,4 +1,7 @@
-import { approveMemberEmail, removeMemberAccess, resendMemberInvitation } from "../community/actions";
+import { roster } from "@/lib/member-roster";
+import { invitationStatus } from "@/lib/member-policy";
+import { currentCohorts } from "@/content/members";
+import { editMemberAccess, restoreMemberAccess, approveMemberEmail, removeMemberAccess, resendMemberInvitation } from "../community/actions";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { CsrfField } from "@/components/CsrfField";
@@ -8,14 +11,14 @@ import { isMemberEmailConfigured } from "@/lib/member-email";
 import { ConfirmSubmitButton } from "@/components/write/ConfirmSubmitButton";
 import { MemberPortalHeader } from "@/components/member/MemberPortalHeader";
 
-type Props = { params: Promise<{ locale: string }> };
+type Props = { searchParams: Promise<{status?: string}>; params: Promise<{ locale: string }> };
 
 function cohortOrder(cohort: string) {
   const matched = cohort.match(/^\s*(\d+)/);
   return matched ? Number(matched[1]) : null;
 }
 
-export default async function MemberAdminPage({ params }: Props) {
+export default async function MemberAdminPage({ params, searchParams }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("MemberArea");
@@ -31,6 +34,11 @@ export default async function MemberAdminPage({ params }: Props) {
   }
 
   const approvedMembers = await getMemberAccessList();
+  const status = (await searchParams).status;
+  const showStatus = status && ["saved", "sent", "failed", "duplicate", "unavailable", "unsent", "suspended", "protected", "unconfigured"].includes(status);
+  const options = roster.map((person) => (
+    <option key={person.id} value={person.id}>{person.cohort} · {person.name}</option>
+  ));
   const emailConfigured = isMemberEmailConfigured();
   const unassignedCohort = t("unassignedCohort");
   const membersByCohort = new Map<string, typeof approvedMembers>();
@@ -67,6 +75,7 @@ export default async function MemberAdminPage({ params }: Props) {
 
       <div className="flex flex-col gap-8 border-x border-b border-border bg-white p-6 sm:p-9">
 
+      {showStatus && <p className="border-l-2 border-primary bg-surface p-4" role="status">{t(`status_${status}`)}</p>}
       {/* 발송 시스템 상태 카드 */}
       <div className={`border-l-2 p-4 text-sm ${emailConfigured ? "border-emerald-500 bg-emerald-50/50 text-emerald-900" : "border-[#b49347] bg-amber-50/50 text-amber-900"}`}>
         <div className="flex items-center gap-2 font-semibold">
@@ -85,6 +94,11 @@ export default async function MemberAdminPage({ params }: Props) {
         <h2 className="font-serif text-xl font-normal text-primary-deep">{t("inviteTitle")}</h2>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="col-span-full flex flex-col gap-2 text-sm">{t("rosterLabel")}
+            <select name="rosterId" className="min-h-11 border border-border px-3">
+              <option value="">{t("rosterNone")}</option>{options}
+            </select>
+          </label>
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t("nameLabel")}
             <input
@@ -104,7 +118,7 @@ export default async function MemberAdminPage({ params }: Props) {
               type="text"
               maxLength={40}
               placeholder={t("cohortPlaceholder")}
-              defaultValue={t("cohortDefault")}
+              defaultValue={String(Math.max(...currentCohorts.map((c) => c.id)))}
               className="min-h-11 border border-border px-3 font-normal focus:border-primary focus:outline-none"
             />
           </label>
@@ -115,7 +129,7 @@ export default async function MemberAdminPage({ params }: Props) {
               name="email"
               type="email"
               required
-              maxLength={320}
+              maxLength={254}
               placeholder="member@snu.ac.kr"
               className="min-h-11 border border-border px-3 font-normal focus:border-primary focus:outline-none"
             />
@@ -185,36 +199,51 @@ export default async function MemberAdminPage({ params }: Props) {
                           </span>
                         </div>
                         <div className="flex items-center gap-2 text-xs text-muted">
-                          {approved.isRegistered ? (
-                            <span className="text-emerald-700 font-medium">✓ {t("registered")}</span>
-                          ) : (
-                            <span className="text-amber-700 font-medium">⏳ {t("waiting")}</span>
-                          )}
+                          <span>{t(`status_${invitationStatus(approved)}`)}</span>
                         </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <form action={resendMemberInvitation.bind(null, locale, approved.email)}>
-                          <CsrfField />
-                          <button
-                            type="submit"
-                            disabled={!emailConfigured}
-                            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface disabled:opacity-40 transition"
-                          >
-                            {t("resend")}
-                          </button>
-                        </form>
-                        {approved.email !== "snucnsgleap@gmail.com" && (
-                          <form action={removeMemberAccess.bind(null, locale, approved.email)}>
-                            <CsrfField />
-                            <ConfirmSubmitButton
-                              confirmMessage={t("removeConfirm", { email: approved.email })}
-                              className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 transition"
-                            >
-                              {t("remove")}
-                            </ConfirmSubmitButton>
-                          </form>
+                        {!approved.suspendedAt && (
+                          <details className="mt-2 text-sm">
+                            <summary className="cursor-pointer text-primary">{t("editAccess")}</summary>
+                            <form className="mt-3 grid gap-3" action={editMemberAccess.bind(null, locale, approved.id)}>
+                              <CsrfField />
+                              <label>{t("rosterLabel")}
+                                <select className="block w-full border p-2" name="rosterId" defaultValue={approved.rosterId ?? ""}>
+                                  <option value="">{t("rosterNone")}</option>{options}
+                                </select>
+                              </label>
+                              <label>{t("nameLabel")}<input className="block w-full border p-2" name="name" required maxLength={80} defaultValue={approved.registeredName ?? ""} /></label>
+                              <label>{t("cohort")}<input className="block w-full border p-2" name="cohort" maxLength={40} defaultValue={approved.cohort ?? approved.registeredCohort ?? ""} /></label>
+                              <label>{t("role")}
+                                <select className="block w-full border p-2" name="role" defaultValue={approved.role}>
+                                  <option value="member">{t("memberRole")}</option>
+                                  <option value="admin">{t("adminRole")}</option>
+                                </select>
+                              </label>
+                              <ConfirmSubmitButton className="form-button-primary" confirmMessage={t("confirmEdit")}>{t("saveAccess")}</ConfirmSubmitButton>
+                            </form>
+                          </details>
                         )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 text-sm">
+                        {approved.suspendedAt ? (
+                          <form action={restoreMemberAccess.bind(null, locale, approved.id)}>
+                            <CsrfField />
+                            <ConfirmSubmitButton className="text-primary" confirmMessage={t("restoreConfirm")}>{t("restore")}</ConfirmSubmitButton>
+                          </form>
+                        ) : <>
+                          {!approved.verifiedAt && <form action={resendMemberInvitation.bind(null, locale, approved.email)}>
+                            <CsrfField />
+                            <button type="submit" disabled={!emailConfigured} className="rounded border p-2 disabled:opacity-40">{t("resend")}</button>
+                          </form>}
+                          {approved.email !== "snucnsgleap@gmail.com" && approved.email !== member.user.email.toLowerCase() && (
+                            <form action={removeMemberAccess.bind(null, locale, approved.email)}>
+                              <CsrfField />
+                              <ConfirmSubmitButton confirmMessage={t("removeConfirm", { email: approved.email })} className="text-red-700">
+                                {t("remove")}
+                              </ConfirmSubmitButton>
+                            </form>
+                          )}
+                        </>}
                       </div>
                     </div>
                   ))}

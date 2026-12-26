@@ -7,6 +7,9 @@ import { CsrfInputs } from "@/components/CsrfInputs";
 
 type Props = {
   defaultValues?: {
+    publishLinks?: boolean;
+    linked?: boolean;
+    assignedCohort?: string | null;
     name?: string;
     cohort?: string | null;
     bio?: string | null;
@@ -66,7 +69,7 @@ export function MemberProfileForm({ defaultValues, action, csrfToken }: Props) {
   const parsedInterests = parseInterestsAndHobbies(defaultValues?.interests);
 
   const [name, setName] = useState(defaultValues?.name || "");
-  const [cohort, setCohort] = useState(defaultValues?.cohort || "");
+  const [cohort, setCohort] = useState(defaultValues?.assignedCohort || defaultValues?.cohort || "");
   const [position, setPosition] = useState(parsed.position);
   const [bio, setBio] = useState(parsed.bio);
   const [academicInterests, setAcademicInterests] = useState(
@@ -119,6 +122,7 @@ export function MemberProfileForm({ defaultValues, action, csrfToken }: Props) {
           <label className="text-sm font-semibold text-foreground">{t("profileCohort")}</label>
           <input
             name="cohort"
+            readOnly={Boolean(defaultValues?.assignedCohort)}
             value={cohort}
             onChange={(e) => setCohort(e.target.value)}
             maxLength={40}
@@ -228,6 +232,13 @@ export function MemberProfileForm({ defaultValues, action, csrfToken }: Props) {
           />
         </div>
       </div>
+
+      {defaultValues?.linked && (
+        <label className="flex gap-3 text-sm">
+          <input type="checkbox" name="publishLinks" defaultChecked={defaultValues.publishLinks} />
+          {t("publishLinks")}
+        </label>
+      )}
 
       <div className="flex items-center justify-between border-t border-border pt-5">
         <Link

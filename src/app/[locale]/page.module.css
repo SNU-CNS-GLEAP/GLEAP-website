@@ -9,11 +9,12 @@
 .scrollProgress {
   position: fixed;
   z-index: 49;
-  top: 76px;
+  top: var(--site-header-height);
   left: 0;
   width: calc(var(--page-progress, 0) * 100%);
   height: 1px;
-  transform-origin: left center;
+  transform: var(--site-header-transform, none);
+  transition: transform var(--site-header-motion);
   background: #2f65e8;
   pointer-events: none;
 }
@@ -494,6 +495,10 @@
   background: #f8fafc;
 }
 
+.activitiesHeaderFrame {
+  padding-inline: clamp(1rem, 4vw, 3rem);
+}
+
 .activitiesHeader {
   max-width: 64rem;
   margin-inline: auto;
@@ -571,18 +576,6 @@
   bottom: 1.15rem;
   left: 1.5rem;
   color: #fff;
-}
-
-.activityHeading p {
-  color: #fadfb8;
-  font-size: .875rem;
-  font-weight: 650;
-  letter-spacing: .04em;
-}
-
-.activityCard[data-activity="academic"] .activityHeading p,
-.activityCard[data-activity="exchange"] .activityHeading p {
-  color: #b2c5ff;
 }
 
 .activityHeading h3 {
@@ -734,10 +727,6 @@
 }
 
 @media (max-width: 899px) {
-  .scrollProgress {
-    top: 72px;
-  }
-
   .hero {
     min-height: max(600px, calc(100svh - 72px));
   }
@@ -802,6 +791,7 @@
 
   .identitySection,
   .activitiesSection,
+  .activitiesHeaderFrame,
   .updatesSection {
     padding-inline: 1rem;
   }

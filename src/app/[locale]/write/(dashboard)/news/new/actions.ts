@@ -1,12 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createPost } from "@/lib/posts";
+import { createPost, isUploadedPostPhoto } from "@/lib/posts";
+import { requireAdmin } from "@/lib/auth";
 import { assertCsrfToken } from "@/lib/csrf";
 import { isPostSection } from "@/lib/post-sections";
 import { sendPostBackupEmail } from "@/lib/post-backup-email";
 
 export async function createPostAction(locale: string, formData: FormData) {
+  await requireAdmin(locale);
   await assertCsrfToken(formData);
   const type = String(formData.get("type") ?? "").trim();
   const sectionRaw = String(formData.get("section") ?? "").trim();
@@ -16,9 +18,13 @@ export async function createPostAction(locale: string, formData: FormData) {
   const bodyEn = String(formData.get("body_en") ?? "").trim();
   const authorName = String(formData.get("author_name") ?? "").trim();
   const publishedAtRaw = String(formData.get("published_at") ?? "");
+  const photo = formData.get("photo");
 
   if (!type || !isPostSection(sectionRaw) || !titleKo || !bodyKo) {
     redirect(`/${locale}/write/news/new?error=1`);
+  }
+  if (photo !== null && photo !== "" && !isUploadedPostPhoto(photo)) {
+    redirect(`/${locale}/write/news/new?error=photo`);
   }
 
   const publishedAt = /^\d{4}-\d{2}-\d{2}$/.test(publishedAtRaw)
@@ -34,6 +40,7 @@ export async function createPostAction(locale: string, formData: FormData) {
     bodyEn: bodyEn || null,
     authorName: authorName || null,
     publishedAt,
+    photo: photo === "" ? null : photo ?? undefined,
   });
 
   await sendPostBackupEmail({

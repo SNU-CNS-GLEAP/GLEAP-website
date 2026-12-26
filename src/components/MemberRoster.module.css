@@ -1,0 +1,9 @@
+.roster > li:not(:last-child) {
+  border-bottom: 1px solid #e1e6ef;
+}
+
+@media (min-width: 40rem) {
+  .roster > li:nth-last-child(2):nth-child(odd) {
+    border-bottom: 0;
+  }
+}

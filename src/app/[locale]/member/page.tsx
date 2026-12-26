@@ -82,7 +82,7 @@ export default async function MemberHomePage({ params }: Props) {
       {member.role === "admin" && (
         <Link
           href="/member/admin"
-          className="group grid gap-5 bg-[#b49347] px-7 py-7 text-primary-deep transition hover:bg-[#c7a755] sm:grid-cols-[auto_1fr_auto] sm:items-center"
+          className="group grid gap-5 bg-accent-soft px-7 py-7 text-primary-deep transition hover:bg-accent/15 sm:grid-cols-[auto_1fr_auto] sm:items-center"
         >
           <span className="font-serif text-3xl">A</span>
           <span>

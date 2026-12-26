@@ -37,7 +37,7 @@ export default async function MemberPostPage({ params }: Props) {
         <div className="mb-3 flex items-center gap-2 text-xs text-muted">
           <span
             className={`border px-2 py-0.5 font-medium ${
-              post.category === "notice" ? "border-[#b49347] text-[#826a31]" : "border-border text-foreground"
+              post.category === "notice" ? "border-accent text-primary" : "border-border text-foreground"
             }`}
           >
             {post.category === "notice" ? t("notice") : t("freePost")}

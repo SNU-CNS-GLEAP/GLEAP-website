@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { PostEditor } from "./PostEditor";
+import { PostFormFooter } from "./PostFormFooter";
 import { CsrfField } from "@/components/CsrfField";
 import { POST_SECTIONS, POST_SECTION_LABELS, type PostSection } from "@/lib/post-sections";
 
@@ -9,7 +10,7 @@ type Props = {
   action: (formData: FormData) => void;
   types: string[];
   submitLabel: string;
-  errorMessage?: string;
+  error?: string;
   defaultValues?: {
     type?: string;
     section?: PostSection;
@@ -19,6 +20,7 @@ type Props = {
     bodyEn?: string;
     authorName?: string;
     publishedAt?: string;
+    photo?: string;
   };
 };
 
@@ -26,12 +28,16 @@ function todayDateString() {
   return new Date().toISOString().slice(0, 10);
 }
 
-export async function PostForm({ action, types, submitLabel, errorMessage, defaultValues = {} }: Props) {
+export async function PostForm({ action, types, submitLabel, error, defaultValues = {} }: Props) {
   const t = await getTranslations("AdminArea");
 
   return (
     <>
-      {errorMessage && <p role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{errorMessage}</p>}
+      {error && (
+        <p role="alert" className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {t(error === "photo" ? "photoInvalid" : "requiredError")}
+        </p>
+      )}
       <form action={action} className="flex flex-col gap-6">
         <CsrfField />
         <div className="grid gap-5 sm:grid-cols-2">
@@ -125,12 +131,7 @@ export async function PostForm({ action, types, submitLabel, errorMessage, defau
           />
         </div>
 
-        <button
-          type="submit"
-          className="form-button-primary w-fit"
-        >
-          {submitLabel}
-        </button>
+        <PostFormFooter initialPhoto={defaultValues.photo} submitLabel={submitLabel} />
       </form>
     </>
   );

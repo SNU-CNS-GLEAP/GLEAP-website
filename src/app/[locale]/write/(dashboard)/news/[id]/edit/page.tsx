@@ -46,7 +46,7 @@ export default async function EditPostPage({ params, searchParams }: Props) {
         action={updatePostAction.bind(null, locale, postId)}
         types={types}
         submitLabel="저장하기"
-        errorMessage={error ? "분류·한국어 제목·한국어 본문은 필수입니다." : undefined}
+        error={error}
         defaultValues={{
           type: post.type,
           section: post.section as PostSection,
@@ -56,6 +56,7 @@ export default async function EditPostPage({ params, searchParams }: Props) {
           bodyEn: post.bodyEn ?? undefined,
           authorName: post.authorName ?? undefined,
           publishedAt: post.publishedAt.toISOString().slice(0, 10),
+          photo: post.photo ?? undefined,
         }}
       />
     </main>

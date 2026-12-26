@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { ActivitySectionHeader } from "@/components/ActivitySectionHeader";
 import { publicPageWidth } from "@/components/SectionHeader";
 import { localizedAlternates } from "@/lib/site-metadata";
+import { activityNavigationItems } from "@/content/activities";
 import { defaultActivitiesContent } from "@/content/managed-site";
 
 type Props = {
@@ -47,7 +48,7 @@ export default async function ActivitiesPage({ params }: Props) {
         </div>
 
         <div className="mt-8 grid gap-8 lg:mt-10 lg:grid-cols-3 lg:gap-6">
-          {content.categories.map((category, index) => {
+          {activityNavigationItems.map((category, index) => {
             const title = localize(category.title, locale);
             return (
               <article key={category.id} className="group border-t border-accent pt-3">

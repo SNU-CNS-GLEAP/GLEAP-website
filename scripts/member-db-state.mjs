@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 const read = file => readFileSync(new URL("../drizzle/" + file, import.meta.url), "utf8");
+const digest = sql => createHash("sha256").update(sql).digest("hex");
 export const migrations = JSON.parse(read("meta/_journal.json")).entries.map(({idx, tag, when}) => ({
-  idx, tag, when, hash: createHash("sha256").update(read(tag + ".sql")).digest("hex"),
+  idx, tag, when, hash: digest(read(tag + ".sql")),
 }));
 // 0007에는 별도 snapshot이 없다. 0008에서 유일한 추가 열을 뺀 상태를 비교한다.
 export function snapshot(i) {
@@ -89,8 +90,8 @@ export function diffSchema(expected, columns, keys, indices) {
   return {issues,extraTables,columnsMatch,equivalentConstraints};
 }
 
-// SHA-256 of the exact SQL in the indicated repository revisions. Diagnostic
-// labels only. Neither the journal nor the database is updated to match them.
+// SHA-256 of the exact SQL in the indicated repository revisions.
+// Recognition alone never grants compatibility. Keep the original journal intact.
 const historicalSQL = [
   [1787113379419, "0000_natural_blizzard", "dc5332a15649947763ada92053908eada03c49866710016094c0f06dcdf7b2ed", "11b356ab"],
   [1787118010740, "0001_complete_the_fury", "69020704959fb8bfed7c17f79e18fe86a749bed6b84d0bb45adaec16b36c1339", "11b356ab"],
@@ -99,6 +100,31 @@ const historicalSQL = [
   [1787131926109, "0004_tough_sage", "59f6799b1931d382baada3ea29c99f91bfbc9b98cd8d7434da0afb1323f1f5e7", "11b356ab"],
   [1787119765250, "0002_illegal_sheva_callister", "f25f713ecb080db1df6f9e0160a779548e2f3226e39dba26908d589e570d1c56", "c5dc1a1f"],
 ];
+
+// Only these reviewed files may differ from the current journal. Pin the
+// timestamp and the current SQL as well, so later edits cannot inherit a rule.
+const reviewed = new Map([
+  ["0000_natural_blizzard", [1787113379419, "485f28747ffda987b7c579b8ad6b6ffcd79f6785d7c44b34ae1857c9914b2ba1"]],
+  ["0001_complete_the_fury", [1787118010740, "a5fadb70520b660620ceb27fc5bcacd2e1565a521ee521de6435ea0a6beabe1e"]],
+  ["0005_merge_main_posts_published_at", [1787143200000, "1d6b93718618bda74551341ca28c07586debf01c9a091c2b30c8456ab16fe1cf"]],
+  ["0007_add_member_post_dislikes", [1787844259414, "274792e69755e114230536f0e8df0956787713828a22540307389767a94e89b4"]],
+]);
+const compatibleSQL = new Map();
+for (const m of migrations) {
+  const rule = reviewed.get(m.tag);
+  if (!rule || rule[0] !== m.when) continue;
+  const text = read(m.tag + ".sql");
+  const lf = text.replaceAll("\r\n", "\n");
+  const crlf = lf.replaceAll("\n", "\r\n");
+  if (digest(lf) !== rule[1] || (text !== lf && text !== crlf)) continue;
+  if (m.idx === 0 || m.idx === 1) {
+    // The original posts table/photo definitions predate IF NOT EXISTS.
+    const old = historicalSQL.find(([time, tag]) => time === m.when && tag === m.tag);
+    if (old) compatibleSQL.set(m.tag, { hash: old[2], reason: "historical_sql", revision: old[3] });
+  } else if (m.idx === 5 || m.idx === 7) {
+    compatibleSQL.set(m.tag, { hash: digest(text === lf ? crlf : lf), reason: "line_endings" });
+  }
+}
 
 function timestampOf(row) {
   const n = Number(row.created_at);
@@ -121,10 +147,12 @@ function identifyRow(row, expected) {
   };
 }
 
-function historyReport(rows, columnSchema) {
+function historyReport(rows, columnSchema, schema) {
   const differences = [];
   const discrepancies = [];
+  const compatibleHistory = [];
   const pending = [];
+  const allowReviewed = schema === 8 || schema === 9;
   let unknownHistory = 0;
   for (const m of migrations) {
     const sameTime = rows.filter(h => timestampOf(h) === m.when);
@@ -145,18 +173,32 @@ function historyReport(rows, columnSchema) {
     if (sameTime.length > 1) {
       differences.push({ tag: m.tag, reason: "duplicate_timestamp", count: sameTime.length });
     }
+    const alternative = compatibleSQL.get(m.tag);
+    if (allowReviewed && !ahead && sameTime.length === 1 && alternative && sameTime[0].hash === alternative.hash) {
+      compatibleHistory.push({ tag: m.tag, when: m.when, reason: alternative.reason, revision: alternative.revision });
+      continue;
+    }
     if (ahead || sameTime.length !== 1 || sameTime[0].hash !== m.hash) discrepancies.push(m.tag);
     for (const row of sameTime) {
       if (ahead || row.hash !== m.hash) differences.push({ expected: m.tag, ...identifyRow(row, m) });
     }
   }
-  for (const row of rows) {
-    if (migrations.some(m => m.when === timestampOf(row))) continue;
+  const extra = rows.filter(row => !migrations.some(m => m.when === timestampOf(row)));
+  for (const row of extra) {
     const info = identifyRow(row);
+    // The pre-merge published_at operation also has a canonical 0005 record.
+    // Its one extra row must never substitute for a missing 0005.
+    const published = "0005_merge_main_posts_published_at";
+    if (allowReviewed && extra.length === 1 && info.reason === "historical_sql" &&
+        info.tag === "0002_illegal_sheva_callister" && compatibleSQL.has(published) &&
+        !discrepancies.includes(published)) {
+      compatibleHistory.push({ ...info, coveredBy: published });
+      continue;
+    }
     differences.push(info);
     if (info.reason === "unknown_timestamp") unknownHistory++;
   }
-  return { historyRows: rows.length, discrepancies, unknownHistory, differences, pending };
+  return { historyRows: rows.length, discrepancies, unknownHistory, differences, compatibleHistory, pending };
 }
 
 function describeDislikes(keys, indices) {
@@ -175,9 +217,11 @@ export function assess(columns, keys, indices, history) {
   const closest = versions.find(v => v.columnsMatch) ??
     [...versions].sort((a, b) => a.issues.length - b.issues.length)[0];
   const schema = closest.issues.length === 0 ? closest.level : null;
-  const journal = historyReport(history, columnSchema);
+  const journal = historyReport(history, columnSchema, schema);
+  const extraRows = journal.compatibleHistory.filter(record => record.coveredBy).length;
   const matches = schema !== null && journal.differences.length === 0 &&
-    history.length === schema + 1 && journal.pending.length === migrations.length - schema - 1;
+    journal.discrepancies.length === 0 && history.length === schema + 1 + extraRows &&
+    journal.pending.length === migrations.length - schema - 1;
   const status = !matches ? "REVIEW" : schema === 9 ? "READY"
     : schema === 8 ? "PENDING_0009" : "PENDING_0008_0009";
   const actual = new Set(columns.map(c => c.tbl + "." + c.col));

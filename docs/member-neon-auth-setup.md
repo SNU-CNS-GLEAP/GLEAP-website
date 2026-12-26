@@ -26,10 +26,11 @@ npm run db:check
 - `columnSchema`는 열·기본값·RLS가 일치하는 버전이고 `schema`는 키와 인덱스까지 확인한 버전입니다. `proofColumns`는 0009에서 추가한 열 10개 중 이름이 일치하는 열 수입니다. 열 이름만으로 적용이 완료됐다고 판단하지 않습니다.
 - `issues`는 구조 차이입니다. 싫어요 테이블에서 독립 인덱스 대신 유효한 `UNIQUE (post_id, user_id)`가 확인되면 `equivalentConstraints`에 기록합니다. `dislikes`에는 관련 키와 인덱스 구성이 표시됩니다. 같은 이름의 다른 제약이나 잘못된 열 조합은 통과시키지 않습니다.
 - `pending`은 확인된 열 구조보다 뒤에 있고 이력에 없는 파일입니다. `discrepancies`는 기준 이력과 일치하지 않는 파일입니다. `REVIEW`인 동안에는 대기 파일이 있어도 실행하지 마세요.
-- `differences`의 `historical_sql`은 이전 커밋의 시각과 SQL 해시가 모두 일치한 기록입니다. 과거에 별도 파일로 추가됐던 `posts.published_at`도 구분합니다. `different_sql`은 같은 시각에 다른 내용, `different_timestamp`는 같은 SQL에 다른 시각입니다. `unknownHistory`는 이전 파일과도 대조할 수 없는 미등록 시각의 기록 수입니다. 과거 파일 일치는 검토용 단서이며 이력 차이가 있으면 여전히 중단합니다.
+- `compatibleHistory`에는 구조가 0008 또는 0009와 일치하고 적용 시각과 전체 SHA-256을 확인한 기록만 표시합니다. 검토한 0000·0001의 예전 SQL, 0005·0007의 LF/CRLF 차이, 0005와 함께 기록된 과거의 `posts.published_at` 작업 1건이 대상입니다. 이전 `published_at` 기록이 현재 0005를 대신할 수 없습니다.
+- `differences`가 남으면 검토가 필요합니다. `historical_sql`은 이전 커밋의 SQL이지만 호환 조건을 충족하지 못한 기록입니다. `different_sql`은 같은 시각에 다른 내용, `different_timestamp`는 같은 SQL에 다른 시각입니다. `unknownHistory`는 이전 파일과도 대조할 수 없는 미등록 시각의 기록 수입니다. 출력된 해시 앞부분만 보고 이력을 승인하지 마세요.
 - `extraTables`는 앱 외부 테이블입니다. 열 구조가 확인되면 키 차이가 있어도 `summary`에 집계를 표시합니다. `duplicate_dislike_groups`는 중복된 게시글·사용자 조합 수이고 `orphan_dislikes`는 게시글 또는 사용자 정보가 없는 싫어요 수입니다. `summaryError`가 있으면 집계가 불완전합니다.
 
-검사는 DB 이력을 고치거나 테이블을 삭제하지 않습니다. 공유할 때는 상태, 불일치 항목, 필요한 집계만 전달하세요.
+검사는 DB 이력을 고치거나 테이블을 삭제하지 않습니다. 새 SQL 파일도 저장소의 LF 줄바꿈을 유지하세요. 공유할 때는 상태, 불일치 항목, 필요한 집계만 전달하세요.
 
 ## 2. 검토가 끝난 독립 개발 DB에서만 변경
 

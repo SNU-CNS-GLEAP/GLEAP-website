@@ -154,11 +154,12 @@ test("ten rows on schema 8 distinguish old SQL, unknown edits and pending 0009",
   assert.equal(report.status, "REVIEW");
   assert.equal(report.historyRows, 10);
   assert.equal(report.unknownHistory, 0);
-  assert.equal(report.differences.filter(d => d.reason === "historical_sql").length, 3);
+  assert.deepEqual(report.compatibleHistory.map(d => d.tag), [migrations[0].tag, migrations[1].tag]);
+  assert.equal(report.differences.filter(d => d.reason === "historical_sql").length, 1);
   assert.equal(report.differences.filter(d => d.reason === "different_sql").length, 2);
   assert.equal(JSON.stringify(report).includes("unexpected database text"), false);
   assert.deepEqual(report.pending, ["0009_member_proof"]);
-  assert.deepEqual(report.discrepancies, [0,1,5,7].map(i => migrations[i].tag));
+  assert.deepEqual(report.discrepancies, [5,7].map(i => migrations[i].tag));
   log.at(-1).hash = "a".repeat(64);
   const unknown = assess(...data);
   assert.equal(unknown.unknownHistory, 1);
@@ -191,4 +192,53 @@ test("a partial deployment is not classified as merely pending", () => {
   assert.equal(report.columnSchema, null);
   assert.deepEqual(report.proofColumns, {present:9,expected:10});
   assert.deepEqual(report.pending, []);
+});
+
+// Exact digests of the archived SQL and the CRLF copies of 0005/0007.
+function mergedHistory(level = 8) {
+  const data = withDislikeConstraint(level);
+  const rows = data[3];
+  rows[0].hash = "dc5332a15649947763ada92053908eada03c49866710016094c0f06dcdf7b2ed";
+  rows[1].hash = "69020704959fb8bfed7c17f79e18fe86a749bed6b84d0bb45adaec16b36c1339";
+  rows[5].hash = "c1f50715ed12af06d233cfa76bf31a774da92086dbf1673ff6e0f0e6bcc29c27";
+  rows[7].hash = "d90cda4cd77bf7d87d649a7ac7b68b95289ec2fa6de00ded19340b16309759e6";
+  rows.push({created_at: "1787119765250", hash: "f25f713ecb080db1df6f9e0160a779548e2f3226e39dba26908d589e570d1c56"});
+  return data;
+}
+for (const level of [8, 9]) test("reviewed history is preserved at schema " + level, () => {
+  const data = mergedHistory(level);
+  const before = structuredClone(data[3]);
+  const report = assess(...data);
+  assert.deepEqual(data[3], before);
+  assert.equal(report.schema, level);
+  assert.equal(report.status, level === 8 ? "PENDING_0009" : "READY");
+  assert.equal(report.historyRows, level + 2);
+  assert.equal(report.compatibleHistory.filter(d => d.reason === "historical_sql").length, 3);
+  assert.equal(report.compatibleHistory.filter(d => d.reason === "line_endings").length, 2);
+  assert.deepEqual(report.discrepancies, []);
+  assert.deepEqual(report.differences, []);
+  assert.deepEqual(report.pending, level === 8 ? ["0009_member_proof"] : []);
+});
+for (const [label, change] of [
+  ["matching prefix only", r => { r[5].hash = r[5].hash.slice(0, 12) + "0".repeat(52); }],
+  ["truncated digest", r => { r[7].hash = r[7].hash.slice(0, 12); }],
+  ["different timestamp", r => { r[7].created_at++; }],
+  ["wrong operation", r => { r[7].hash = r[5].hash; }],
+  ["duplicate historical operation", r => r.push({...r.at(-1)})],
+  ["duplicate timestamp with a valid current row", r => r.push({created_at:migrations[0].when,hash:migrations[0].hash})],
+  ["missing merged migration", r => r.splice(5,1)],
+  ["extra unrelated entry", r => r.push({created_at:1787120000000, hash:"f".repeat(64)})],
+  ["known but unreviewed prior migration", r => { r[2].hash = "fc1cc0ebde1c0f1001638beaac1ed68728796b12aa2777190dbe06faa7187465"; }],
+]) test("reviewed history stays blocked with " + label, () => {
+  const data = mergedHistory();
+  change(data[3]);
+  assert.equal(assess(...data).status, "REVIEW");
+});
+test("reviewed records cannot mask a missing FK or partial 0009", () => {
+  const data = mergedHistory();
+  data[1].splice(data[1].findIndex(k => k.kind === "f"), 1);
+  assert.equal(assess(...data).status, "REVIEW");
+  const partial = mergedHistory(9);
+  partial[0].splice(partial[0].findIndex(c => c.col === "verified_user_id"), 1);
+  assert.equal(assess(...partial).status, "REVIEW");
 });

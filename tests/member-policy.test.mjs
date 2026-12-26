@@ -97,3 +97,98 @@ test("PostgreSQL rendered checks and defaults match",()=>{
   cols.find(c=>c.col==="interests").dflt="'{}'::text[]";
   assert.equal(assess(...input).status,"READY");
 });
+
+function withDislikeConstraint(level, overrides = {}) {
+  const input = fixture(level);
+  const [, keys, indices] = input;
+  const index = indices.findIndex(i => i.name === "member_post_dislikes_post_user_unique");
+  assert.notEqual(index, -1);
+  const [removed] = indices.splice(index, 1);
+  keys.push({
+    tbl: removed.tbl, name: "member_post_dislikes_post_id_user_id_key",
+    kind: "u", valid: true, cols: "post_id,user_id", ...overrides,
+  });
+  return input;
+}
+test("a validated UNIQUE on the expected pair is reported separately", () => {
+  const report = assess(...withDislikeConstraint(8));
+  assert.equal(report.status, "PENDING_0009");
+  assert.equal(report.schema, 8);
+  assert.equal(report.equivalentConstraints.length, 1);
+  assert.deepEqual(report.issues, []);
+  assert.deepEqual(report.proofColumns, {present:0,expected:10});
+});
+for (const [label, changes] of [
+  ["wrong columns", {cols:"post_id"}],
+  ["reversed columns", {cols:"user_id,post_id"}],
+  ["invalid or deferred", {valid:false}],
+  ["unrelated check", {kind:"c"}],
+]) test("dislikes constraint with " + label + " stays blocked", () => {
+  const report = assess(...withDislikeConstraint(8, changes));
+  assert.equal(report.status, "REVIEW");
+  assert.equal(report.schema, null);
+  assert.equal(report.columnSchema, 8);
+  assert.equal(report.equivalentConstraints.length, 0);
+  assert.ok(report.issues.includes("index member_post_dislikes_post_user_unique"));
+  assert.ok(report.issues.includes("constraint count member_post_dislikes"));
+  assert.ok(report.dislikes.constraints.length);
+  assert.deepEqual(report.pending, ["0009_member_proof"]);
+  assert.deepEqual(report.discrepancies, []);
+});
+test("a redundant constraint is still reported even on the correct columns", () => {
+  const data = withDislikeConstraint(9);
+  data[1].push({...data[1].at(-1), name:"redundant"});
+  const report = assess(...data);
+  assert.equal(report.status, "REVIEW");
+  assert.ok(report.issues.includes("constraint count member_post_dislikes"));
+});
+test("ten rows on schema 8 distinguish old SQL, unknown edits and pending 0009", () => {
+  const data = withDislikeConstraint(8);
+  const log = data[3];
+  log[0].hash = "dc5332a15649947763ada92053908eada03c49866710016094c0f06dcdf7b2ed";
+  log[1].hash = "69020704959fb8bfed7c17f79e18fe86a749bed6b84d0bb45adaec16b36c1339";
+  log[5].hash = "unexpected database text";
+  log[7].hash = "b".repeat(64);
+  log.push({ created_at: "1787119765250", hash: "f25f713ecb080db1df6f9e0160a779548e2f3226e39dba26908d589e570d1c56" });
+  const report = assess(...data);
+  assert.equal(report.status, "REVIEW");
+  assert.equal(report.historyRows, 10);
+  assert.equal(report.unknownHistory, 0);
+  assert.equal(report.differences.filter(d => d.reason === "historical_sql").length, 3);
+  assert.equal(report.differences.filter(d => d.reason === "different_sql").length, 2);
+  assert.equal(JSON.stringify(report).includes("unexpected database text"), false);
+  assert.deepEqual(report.pending, ["0009_member_proof"]);
+  assert.deepEqual(report.discrepancies, [0,1,5,7].map(i => migrations[i].tag));
+  log.at(-1).hash = "a".repeat(64);
+  const unknown = assess(...data);
+  assert.equal(unknown.unknownHistory, 1);
+  assert.equal(unknown.differences.at(-1).reason, "unknown_timestamp");
+  assert.equal(unknown.status, "REVIEW");
+});
+test("duplicate and misplaced history entries never unlock migration", () => {
+  const data = fixture(9);
+  data[3][7].created_at = data[3][5].created_at;
+  const report = assess(...data);
+  assert.equal(report.status, "REVIEW");
+  for (const reason of ["duplicate_timestamp", "different_timestamp", "missing_record"]) {
+    assert.ok(report.differences.some(d => d.reason === reason));
+  }
+});
+test("a matching hash for 0009 without its columns blocks writes", () => {
+  const data = fixture(8);
+  data[3].push(fixture(9)[3][9]);
+  const report = assess(...data);
+  assert.equal(report.status, "REVIEW");
+  assert.equal(report.differences[0].reason, "recorded_ahead_of_schema");
+  assert.deepEqual(report.pending, []);
+});
+test("a partial deployment is not classified as merely pending", () => {
+  const data = fixture(9);
+  data[3].pop();
+  data[0].splice(data[0].findIndex(c => c.col === "verified_at"), 1);
+  const report = assess(...data);
+  assert.equal(report.status, "REVIEW");
+  assert.equal(report.columnSchema, null);
+  assert.deepEqual(report.proofColumns, {present:9,expected:10});
+  assert.deepEqual(report.pending, []);
+});

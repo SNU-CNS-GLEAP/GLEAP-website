@@ -5,6 +5,7 @@ import { HomeMotion } from "@/components/HomeMotion";
 import { IdentityImageCarousel } from "@/components/IdentityImageCarousel";
 import { excerpt } from "@/lib/text";
 import { localize } from "@/lib/localized-text";
+import { isPreviewNews } from "@/lib/news-presentation";
 import { defaultHomeContent } from "@/content/managed-site";
 import styles from "./page.module.css";
 
@@ -23,12 +24,13 @@ async function getHomepagePosts() {
 
     return {
       latestNews: [...academic.posts, ...activity.posts]
+        .filter((post) => !isPreviewNews(post))
         .sort(
           (a, b) =>
             b.publishedAt.getTime() - a.publishedAt.getTime() || b.id - a.id,
         )
         .slice(0, 3),
-      notices: notice.posts.slice(0, 3),
+      notices: notice.posts.filter((post) => !isPreviewNews(post)).slice(0, 3),
     };
   } catch {
     return { latestNews: [], notices: [] };
@@ -58,7 +60,7 @@ export default async function Home({ params }: Props) {
         news: "News",
         notice: "Notices",
         viewAll: "View all",
-        explore: "Explore activities",
+        explore: "View activity",
         emptyNews: "New stories are being prepared.",
         emptyNotice: "There are no announcements at this time.",
       }
@@ -66,7 +68,7 @@ export default async function Home({ params }: Props) {
         news: "새소식",
         notice: "공지사항",
         viewAll: "더보기",
-        explore: "활동 탐색하기",
+        explore: "활동 보기",
         emptyNews: "새로운 소식을 준비하고 있습니다.",
         emptyNotice: "현재 등록된 공지사항이 없습니다.",
       };
@@ -74,12 +76,12 @@ export default async function Home({ params }: Props) {
   const identityCopy = isEnglish
     ? {
         description:
-          " is an officially recognized undergraduate organization established by the SNU College of Natural Sciences in 2012. Guided by the motto ‘Connect Science, Illuminate the World,’ students plan and carry out every initiative themselves as a self-governing organization.",
+          " is an officially recognized undergraduate organization established by the SNU College of Natural Sciences in 2012. Guided by the motto ‘Connect Science, Illuminate World,’ students plan and carry out every initiative themselves as a self-governing organization.",
         status: "As of 2026, GLEAP consists of ten 14th-cohort members and ten 15th-cohort members.",
       }
     : {
         description:
-          "은 2012년 서울대학교 자연과학대학이 설립한 공인된 학부생 단체로, ‘Connect Science, Illuminate the World’라는 모토 아래 학생들이 직접 모든 활동을 기획하고 실행하는 학생자치단체입니다.",
+          "은 2012년 서울대학교 자연과학대학이 설립한 공인된 학부생 단체로, ‘Connect Science, Illuminate World’라는 모토 아래 학생들이 직접 모든 활동을 기획하고 실행하는 학생자치단체입니다.",
         status: "2026년 현재 14기 10명, 15기 10명으로 구성되어 있습니다.",
       };
 
@@ -119,35 +121,21 @@ export default async function Home({ params }: Props) {
         },
       ];
 
-  const activitiesHeadingCopy = isEnglish
-    ? {
-        firstLine: "We explore deeply, share generously, and connect globally.",
-        secondLine: "Every GLEAP initiative begins along one of these three paths.",
-      }
-    : {
-        firstLine: "깊이 탐구하고, 아낌없이 나누며, 더 넓은 세계와 연결됩니다.",
-        secondLine: "GLEAP의 모든 프로그램은 이 세 방향에서 출발합니다.",
-      };
-
   const activityCards = [
     {
       id: "academic",
-      index: "01",
-      orbit: copy.programs.academic.tag,
       title: copy.programs.academic.title,
-      description: copy.programs.academic.description,
+      description: copy.programs.academic.landingDescription,
       tags: isEnglish
         ? ["#Academic Seminar", "#Journal Club", "#Monthly GLEAP"]
-        : ["#학술세미나", "#저널 클럽", "#월간 GLEAP"],
+        : ["#학술세미나", "#저널클럽", "#월간 GLEAP"],
       image: content.assets.academic,
       imageAlt: copy.media.academicAlt,
     },
     {
       id: "social",
-      index: "02",
-      orbit: copy.programs.social.tag,
       title: copy.programs.social.title,
-      description: copy.programs.social.description,
+      description: copy.programs.social.landingDescription,
       tags: isEnglish
         ? ["#Science Concert", "#GLEAMING"]
         : ["#자연과학콘서트", "#글리밍"],
@@ -156,10 +144,8 @@ export default async function Home({ params }: Props) {
     },
     {
       id: "exchange",
-      index: "03",
-      orbit: copy.programs.exchange.tag,
       title: copy.programs.exchange.title,
-      description: copy.programs.exchange.description,
+      description: copy.programs.exchange.landingDescription,
       tags: isEnglish
         ? ["#GLEAP Night", "#STEM Exchange", "#KPF Exchange", "#TI:um Exchange"]
         : ["#글립의 밤", "#공유교류", "#KPF교류", "#티:움(TI:um)교류"],
@@ -170,7 +156,7 @@ export default async function Home({ params }: Props) {
 
   return (
     <main className={styles.page} data-home-page>
-      <HomeMotion />
+      <HomeMotion showProgress={false} />
 
       <section className={styles.hero} aria-labelledby="home-hero-title">
         <div className={styles.heroMedia} aria-hidden="true">
@@ -221,7 +207,7 @@ export default async function Home({ params }: Props) {
           <section className={`${styles.reveal} ${styles.updatePanel}`} data-reveal>
             <header className={styles.updateHeader}>
               <h2>{sectionCopy.news}</h2>
-              <Link href="/news?section=academic" className={styles.moreLink}>
+              <Link href="/news" className={styles.moreLink}>
                 {sectionCopy.viewAll}<span aria-hidden="true">›</span>
               </Link>
             </header>
@@ -305,17 +291,16 @@ export default async function Home({ params }: Props) {
         </div>
       </section>
 
-      <section className={styles.activitiesSection} aria-labelledby="activities-title">
-        <div className={styles.sectionInner}>
+      <section className={`${styles.activitiesSection} px-0! break-keep wrap-break-word`} aria-labelledby="activities-title">
+        <div className={styles.activitiesHeaderFrame}>
           <header className={`${styles.reveal} ${styles.activitiesHeader}`} data-reveal>
             <p className={styles.sectionEyebrow}>{copy.programs.eyebrow}</p>
             <h2 id="activities-title">{copy.programs.title}</h2>
-            <p>
-              <span>{activitiesHeadingCopy.firstLine}</span>
-              <span>{activitiesHeadingCopy.secondLine}</span>
-            </p>
+            <p>{copy.programs.description}</p>
           </header>
+        </div>
 
+        <div className="mx-auto max-w-[94rem] px-6 md:px-10 xl:px-12">
           <div className={styles.activityGrid}>
             {activityCards.map((activity) => (
               <article
@@ -334,7 +319,6 @@ export default async function Home({ params }: Props) {
                   />
                   <span className={styles.activityShade} aria-hidden="true" />
                   <div className={styles.activityHeading}>
-                    <p>{activity.index} {activity.orbit}</p>
                     <h3>{activity.title}</h3>
                   </div>
                 </div>

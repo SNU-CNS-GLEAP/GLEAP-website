@@ -2,172 +2,151 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
-import { activityCategories } from "@/content/activities";
-import { formatContentTemplate, localize } from "@/lib/localized-text";
+import { publicPageWidth } from "@/components/SectionHeader";
+import { ActivitySectionHeader } from "@/components/ActivitySectionHeader";
+import { activityCategories, type ActivityPhoto } from "@/content/activities";
 import { Link } from "@/i18n/navigation";
-import { PageHero } from "@/components/PageHero";
+import { activityNewsTitles, matchesActivityNewsType } from "@/lib/activity-news";
+import { localize } from "@/lib/localized-text";
+import { isPreviewNews } from "@/lib/news-presentation";
 import { localizedAlternates } from "@/lib/site-metadata";
-import { defaultActivitiesContent } from "@/content/managed-site";
-import { getPosts } from "@/lib/posts";
-import { excerpt } from "@/lib/text";
+import { NewsPostCards } from "../../news/NewsPostCards";
+import { newsHref, type NewsLocation, type NewsPost } from "../../news/news-view";
 
 type Props = {
   params: Promise<{ locale: string; category: string }>;
 };
 
+// Keep the latest published list fresh without rebuilding the program descriptions on every request.
+export const revalidate = 60;
+
 export function generateStaticParams() {
   return activityCategories.map((category) => ({ category: category.id }));
 }
 
-async function safelyGetRelatedPosts(category: "academic" | "exchange" | "social") {
+async function getRelatedPublishedPosts({ section, activity }: NewsLocation) {
   try {
-    const filters = category === "academic"
-      ? { section: "academic" as const }
-      : {
-          section: "activity" as const,
-          type: category === "exchange" ? "교류" : "사회공헌",
-        };
-    const result = await getPosts({ page: 1, ...filters });
-    return result.posts.slice(0, 3);
+    const { getPosts } = await import("@/lib/posts");
+    const published: NewsPost[] = [];
+    const now = Date.now();
+    const isRelated = (post: NewsPost) => post.publishedAt.getTime() <= now && !isPreviewNews(post)
+      && (!activity || matchesActivityNewsType(post.type, activity));
+
+    for (let page = 1; published.length < 3; page++) {
+      const result = await getPosts({ page, section });
+      published.push(...result.posts.filter(isRelated));
+      if (page >= result.totalPages) break;
+    }
+    return published.slice(0, 3);
   } catch {
     return [];
   }
 }
 
+function ProgramPhoto({ photo, locale }: { photo: ActivityPhoto; locale: string }) {
+  const alt = localize(photo.alt, locale);
+  const frame = "relative aspect-video w-full overflow-hidden rounded-xl";
+  const sheet = photo.coverSheet;
+
+  if (sheet) {
+    return (
+      <figure className={`${frame} grid content-center bg-[#EEF1F6] p-2`} role="img" aria-label={alt.text} lang={alt.lang}>
+        <div className="grid grid-cols-4 gap-2" aria-hidden="true">
+          {sheet.covers.map((cover) => (
+            <div
+              key={`${cover.left}-${cover.top}`}
+              className="bg-no-repeat"
+              style={{
+                aspectRatio: `${cover.width} / ${cover.height}`,
+                backgroundImage: `url("${photo.src}")`,
+                backgroundSize: `${sheet.width / cover.width * 100}% ${sheet.height / cover.height * 100}%`,
+                backgroundPosition: `${cover.left / (sheet.width - cover.width) * 100}% ${cover.top / (sheet.height - cover.height) * 100}%`,
+              }}
+            />
+          ))}
+        </div>
+      </figure>
+    );
+  }
+
+  return (
+    <figure className={frame}>
+      <Image
+        src={photo.src}
+        alt={alt.text}
+        lang={alt.lang}
+        fill
+        sizes="(min-width: 94rem) 634px, (min-width: 80rem) calc(45vw - 43.2px), (min-width: 48rem) calc(45vw - 36px), calc(100vw - 48px)"
+        className="object-cover"
+        style={photo.cropPosition ? { objectPosition: photo.cropPosition } : undefined}
+      />
+    </figure>
+  );
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, category: categoryId } = await params;
-  const content = defaultActivitiesContent;
-  const category = content.categories.find((item) => item.id === categoryId);
+  const category = activityCategories.find((item) => item.id === categoryId);
   if (!category) return {};
 
-  const title = localize(category.title, locale);
-  const programCopy = content.programCopy[locale === "en" ? "en" : "ko"];
-
   return {
-    title: title.text,
-    description: programCopy[categoryId as "academic" | "social" | "exchange"].description,
-    alternates: localizedAlternates(locale, `/activities/${categoryId}`),
+    title: localize(category.title, locale).text,
+    description: localize(category.description, locale).text,
+    alternates: localizedAlternates(locale, `/activities/${category.id}`),
   };
 }
 
 export default async function ActivityCategoryPage({ params }: Props) {
   const { locale, category: categoryId } = await params;
   setRequestLocale(locale);
+  const category = activityCategories.find((item) => item.id === categoryId);
+  if (!category) notFound();
 
-  const content = defaultActivitiesContent;
-  const category = content.categories.find((c) => c.id === categoryId);
-  if (!category) {
-    notFound();
-  }
-
-  const copy = content.copy[locale === "en" ? "en" : "ko"];
-  const programCopy = content.programCopy[locale === "en" ? "en" : "ko"];
-  const title = localize(category.title, locale);
-  const categoryIndex = content.categories.findIndex((item) => item.id === categoryId) + 1;
-  const typedCategory = categoryId as "academic" | "exchange" | "social";
-  const relatedPosts = await safelyGetRelatedPosts(typedCategory);
   const isEnglish = locale === "en";
-  const relatedCopy = isEnglish
-    ? {
-        eyebrow: "From the newsroom",
-        title: `Latest ${title.text} stories`,
-        description: "New records appear here automatically when a post is published in the matching section or activity tag.",
-        viewAll: "View all related news",
-        empty: "Related stories will appear here as they are published.",
-      }
-    : {
-        eyebrow: "From the newsroom",
-        title: `최근 ${title.text} 소식`,
-        description: "게시글이 해당 구분 또는 활동 태그로 발행되면 이곳에 자동으로 연결됩니다.",
-        viewAll: "관련 소식 전체 보기",
-        empty: "관련 소식이 발행되면 이곳에 자동으로 표시됩니다.",
-      };
-  const relatedHref = typedCategory === "academic"
-    ? "/news?section=academic"
-    : `/news?section=activity&type=${encodeURIComponent(typedCategory === "exchange" ? "교류" : "사회공헌")}`;
-  const dateFormatter = new Intl.DateTimeFormat(isEnglish ? "en-US" : "ko-KR", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
+  const filters: NewsLocation = category.id === "academic"
+    ? { section: "academic" }
+    : { section: "activity", activity: category.id };
+  const relatedPosts = await getRelatedPublishedPosts(filters);
+  const relatedTitle = activityNewsTitles[category.id][isEnglish ? "en" : "ko"];
 
   return (
-    <main className="page-shell flex-1">
-      <PageHero
-        eyebrow={formatContentTemplate(copy.detailEyebrow, { number: String(categoryIndex).padStart(2, "0") })}
-        title={title.text}
-        titleLang={title.lang}
-        description={programCopy[categoryId as "academic" | "social" | "exchange"].description}
-      />
+    <main className={`flex-1 bg-background ${isEnglish ? "" : "break-keep wrap-break-word"}`}>
+      <ActivitySectionHeader locale={locale} current={category.id} />
 
-      <div className="page-content">
-        <Link href="/activities" className="editorial-link">{copy.backToAll}</Link>
-
-        <figure className="relative mt-10 aspect-[16/8] min-h-64 overflow-hidden bg-surface">
-          <Image
-            src={content.images[categoryId as keyof typeof content.images]}
-            alt={title.text}
-            fill
-            sizes="100vw"
-            className="object-cover"
-            preload
-          />
-          <figcaption className="absolute bottom-0 right-0 bg-white px-5 py-3 text-[10px] font-semibold uppercase tracking-[.14em] text-primary-deep">
-            GLEAP · {String(categoryIndex).padStart(2, "0")}
-          </figcaption>
-        </figure>
-
-        <div className="mt-16 border-t-2 border-gold">
-          {category.programs.map((program, index) => {
+      <div className={`${publicPageWidth} pt-[clamp(2rem,4.5vw,4.5rem)] ${relatedPosts.length ? "pb-24" : "pb-[clamp(2rem,4.5vw,4.5rem)]"}`}>
+        <div className="flex flex-col gap-18">
+          {category.programs.map((program) => {
             const name = localize(program.name, locale);
-            const description = program.description ? localize(program.description, locale) : null;
+            const detail = program.description && localize(program.description, locale);
             return (
-              <section key={program.name.ko} className="grid gap-5 border-b border-border py-9 md:grid-cols-[.35fr_1fr] md:gap-12 md:py-12">
+              <section
+                key={program.name.ko}
+                className={program.photo ? "grid items-center gap-5 md:grid-cols-[45%_minmax(0,1fr)] md:gap-14" : "border-t border-[#E1E6EF] pt-6"}
+              >
+                {program.photo && <ProgramPhoto photo={program.photo} locale={locale} />}
                 <div>
-                  <span className="font-mono text-[10px] text-accent">{String(index + 1).padStart(2, "0")}</span>
-                  <h2 className="mt-3 font-serif text-3xl font-normal tracking-[-.035em] text-primary-deep" lang={name.lang}>{name.text}</h2>
+                  <h2 className="text-[28px] leading-tight font-bold text-primary-deep" lang={name.lang}>{name.text}</h2>
+                  {detail && <p className="mt-3 text-lg leading-[1.7] text-muted" lang={detail.lang}>{detail.text}</p>}
                 </div>
-                {description && <p className="text-[.98rem] leading-8 text-[#526078]" lang={description.lang}>{description.text}</p>}
               </section>
             );
           })}
         </div>
+      </div>
 
-        <section className="mt-24 border-t-2 border-primary-deep pt-8 lg:mt-32 lg:pt-12">
-          <div className="grid gap-7 lg:grid-cols-[.7fr_1.3fr] lg:gap-16">
-            <div>
-              <p className="section-kicker">{relatedCopy.eyebrow}</p>
-              <h2 className="mt-4 text-3xl font-semibold tracking-[-.045em] text-primary-deep sm:text-4xl">{relatedCopy.title}</h2>
-              <p className="mt-4 max-w-md text-sm leading-7 text-muted">{relatedCopy.description}</p>
-              <Link href={relatedHref} className="editorial-link mt-7">{relatedCopy.viewAll} <span aria-hidden>↗</span></Link>
+      {relatedPosts.length > 0 && (
+        <section className="bg-[#F1F4F9]" aria-labelledby="related-activity-news">
+          <div className={`${publicPageWidth} py-16`}>
+            <div className="mb-7 flex items-center justify-between gap-4">
+              <h2 id="related-activity-news" className="text-2xl leading-tight font-bold text-primary-deep">{relatedTitle}</h2>
+              <Link href={newsHref(filters)} className="flex shrink-0 items-center gap-2 text-[15px] font-semibold text-primary hover:underline">
+                {isEnglish ? "View all" : "전체 보기"} <span aria-hidden="true">→</span>
+              </Link>
             </div>
-
-            {relatedPosts.length > 0 ? (
-              <ol className="border-t border-border">
-                {relatedPosts.map((post, index) => {
-                  const postTitle = localize({ ko: post.titleKo, en: post.titleEn ?? undefined }, locale);
-                  const body = localize({ ko: post.bodyKo, en: post.bodyEn ?? undefined }, locale);
-                  return (
-                    <li key={post.id} className="group grid gap-4 border-b border-border py-7 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto] sm:gap-6">
-                      <span className="font-mono text-[10px] text-accent">{String(index + 1).padStart(2, "0")}</span>
-                      <div>
-                        <div className="flex flex-wrap gap-2 text-[10px] uppercase tracking-[.08em] text-muted">
-                          <span>{post.type}</span><span>·</span><time dateTime={post.publishedAt.toISOString()}>{dateFormatter.format(post.publishedAt)}</time>
-                        </div>
-                        <Link href={`/news/${post.id}`} className="mt-3 block font-serif text-2xl tracking-[-.03em] text-primary-deep transition group-hover:text-primary" lang={postTitle.lang}>{postTitle.text}</Link>
-                        <p className="mt-2 line-clamp-2 text-sm leading-7 text-muted" lang={body.lang}>{excerpt(body.text)}</p>
-                      </div>
-                      <span className="hidden self-center text-accent transition group-hover:translate-x-1 sm:block" aria-hidden>→</span>
-                    </li>
-                  );
-                })}
-              </ol>
-            ) : (
-              <div className="grid min-h-44 place-items-center border-y border-border bg-surface px-6 text-center text-sm text-muted">{relatedCopy.empty}</div>
-            )}
+            <NewsPostCards posts={relatedPosts} locale={locale} from={filters} />
           </div>
         </section>
-      </div>
+      )}
     </main>
   );
 }

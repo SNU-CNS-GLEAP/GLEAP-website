@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { AlumniCohortBrowser } from "@/components/AlumniCohortBrowser";
-import { PageHero } from "@/components/PageHero";
+import { MembersPageShell } from "@/components/MembersPageShell";
 import { localizedAlternates } from "@/lib/site-metadata";
 import { defaultMembersContent } from "@/content/managed-site";
 
@@ -24,7 +24,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function AlumniPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const labels = await getTranslations("MemberCard");
   const content = defaultMembersContent;
   const copy = content.alumniCopy[locale === "en" ? "en" : "ko"];
   const sortedCohorts = [...content.cohorts].sort((a, b) => a.id - b.id);
@@ -35,30 +34,15 @@ export default async function AlumniPage({ params }: Props) {
   const defaultCohortId = latestCohortId - content.currentCohortCount;
 
   return (
-    <main className="page-shell flex-1">
-      <PageHero eyebrow={copy.eyebrow} title={copy.title} description={copy.lede} />
-      <div className="page-content">
-        <div className="grid gap-6 border-b border-primary-deep pb-8 lg:grid-cols-[.42fr_1fr] lg:items-end">
-          <p className="section-kicker">{copy.rosterKicker}</p>
-          <p className="max-w-2xl text-sm leading-7 text-muted">{copy.lede}</p>
-        </div>
-        <div className="mt-8">
-          <AlumniCohortBrowser
-            cohorts={alumniCohorts}
-            locale={locale}
-            defaultCohortId={defaultCohortId}
-            selectLabel={copy.selectCohort}
-            emptyLabel={copy.empty}
-            labels={{
-              email: labels("email"),
-              blog: labels("blog"),
-              instagram: labels("instagram"),
-              github: labels("github"),
-              linkedin: labels("linkedin"),
-            }}
-          />
-        </div>
-      </div>
-    </main>
+    <MembersPageShell locale={locale} title={copy.title} current="alumni">
+      <p className="mb-6 max-w-2xl text-base leading-7 text-muted">{copy.lede}</p>
+      <AlumniCohortBrowser
+        cohorts={alumniCohorts}
+        locale={locale}
+        defaultCohortId={defaultCohortId}
+        selectLabel={copy.selectCohort}
+        emptyLabel={copy.empty}
+      />
+    </MembersPageShell>
   );
 }

@@ -1,0 +1,108 @@
+.body {
+  display: flex;
+  flex-direction: column;
+}
+
+.body > * + * { margin-block-start: 20px; }
+.body > :is(h2, h3, h4, h5, h6) + * { margin-block-start: 12px; }
+.body > [data-article-photos]:not(:first-child),
+.body > [data-article-photos] + * { margin-block-start: 40px; }
+.body > :is(h2, h3, h4, h5, h6):not(:first-child) { margin-block-start: 48px; }
+
+.body :is(h2, h3, h4, h5, h6) {
+  color: var(--primary-deep);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.body a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
+
+.body a:hover { color: var(--accent); }
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px 20px;
+}
+
+.figure {
+  min-width: 0;
+  grid-column: span 2;
+}
+
+@media (min-width: 768px) {
+  .figure[data-paired] { grid-column: span 1; }
+}
+
+.photoButton {
+  display: grid;
+  width: 100%;
+  place-items: center;
+  border-radius: 12px;
+  cursor: zoom-in;
+}
+
+.photoButton[data-framed] {
+  padding: 24px 16px;
+  background: #f4f6fa;
+}
+
+.photoButton img,
+.inlinePhoto,
+.expandedPhoto img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.photoButton[data-framed] img,
+.inlinePhoto { max-height: 520px; }
+
+.caption {
+  margin-block-start: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.photoDialog {
+  position: fixed;
+  inset: 0;
+  width: fit-content;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+
+.photoDialog::backdrop { background: rgb(7 27 73 / 80%); }
+:global(html):has(.photoDialog[open]) { overflow: hidden; }
+
+.expandedPhoto { position: relative; }
+.expandedPhoto img { max-height: calc(100dvh - 32px); }
+
+.closePhoto {
+  position: absolute;
+  inset: 8px 8px auto auto;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primary-deep);
+  color: white;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}

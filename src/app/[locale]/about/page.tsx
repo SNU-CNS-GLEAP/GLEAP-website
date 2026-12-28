@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { setRequestLocale } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { localize } from "@/lib/localized-text";
-import { PageHero } from "@/components/PageHero";
 import { localizedAlternates } from "@/lib/site-metadata";
-import { defaultAboutContent } from "@/content/managed-site";
-import { AboutSectionNav } from "@/components/AboutSectionNav";
+import { defaultAboutContent, defaultHomeContent } from "@/content/managed-site";
+import { AboutPageShell } from "@/components/AboutPageShell";
+import { publicPageWidth } from "@/components/SectionHeader";
+import styles from "../page.module.css";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -28,63 +30,70 @@ export default async function AboutPage({ params }: Props) {
   setRequestLocale(locale);
   const content = defaultAboutContent;
   const copy = content.copy[locale === "en" ? "en" : "ko"];
+  const homeCopy = defaultHomeContent.copy[locale === "en" ? "en" : "ko"];
   const motto = localize(content.motto, locale);
   const imageCaption = localize(content.imageCaption, locale);
+  const activities = [
+    { id: "academic", image: defaultHomeContent.assets.academic, alt: homeCopy.media.academicAlt },
+    { id: "exchange", image: defaultHomeContent.assets.exchange, alt: homeCopy.media.exchangeAlt },
+    { id: "social", image: defaultHomeContent.assets.social, alt: homeCopy.media.socialAlt },
+  ] as const;
 
   return (
-    <main className="page-shell flex-1">
-      <PageHero eyebrow={copy.eyebrow} title={copy.title} description={copy.lede} />
-
-      <div className="page-content">
-        <AboutSectionNav current="overview" locale={locale} />
-
-        <section className="mt-14 grid items-start gap-12 lg:mt-20 lg:grid-cols-[minmax(0,.95fr)_minmax(0,1.05fr)] lg:gap-20">
-          <div className="lg:sticky lg:top-28">
-            <figure className="relative aspect-[5/6] overflow-hidden bg-surface">
-              <Image
-                src={content.image}
-                alt={copy.imageAlt}
-                fill
-                sizes="(min-width: 1024px) 42vw, 100vw"
-                className="object-cover"
-              />
-              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary-deep/80 to-transparent px-5 pb-5 pt-16 text-xs font-semibold uppercase tracking-[.14em] text-white">
-                <span lang={imageCaption.lang}>{imageCaption.text}</span>
-              </figcaption>
-            </figure>
-          </div>
-
-          <div className="lg:pt-12">
-            <p className="section-kicker">{copy.storyKicker}</p>
-            <h2 className="section-display mt-5">{copy.storyTitle}</h2>
-            <p className="mt-8 text-xl font-semibold leading-relaxed text-primary" lang={motto.lang}>{motto.text}</p>
-            <div className="mt-8 flex flex-col gap-6 text-[1.02rem] leading-8 text-[#46536a]">
+    <AboutPageShell locale={locale} current="overview" title={copy.title} description={copy.lede}>
+      <section className={`${styles.identitySection} px-0! py-[clamp(1.75rem,3.5vw,3.5rem)]!`} aria-labelledby="about-story-title">
+        <div className={`${styles.identityInner} ${publicPageWidth} gap-7! lg:gap-12!`}>
+          <div className={`${styles.reveal} ${styles.identityCopy} max-w-[34rem]`} data-reveal>
+            <h2 id="about-story-title" lang="en" className="text-balance" style={{ marginTop: 0, fontSize: "clamp(1.75rem, 3vw, 2.75rem)", lineHeight: 1.12, whiteSpace: "normal" }}>
+              {motto.text}
+            </h2>
+            <div className="mt-4 flex flex-col gap-4">
               {content.paragraphs.map((paragraph, i) => {
                 const { text, lang } = localize(paragraph, locale);
-                return <p key={i} lang={lang}>{text}</p>;
+                return <p key={i} className={`${styles.identityDescription} mt-0!`} lang={lang}>{text}</p>;
               })}
             </div>
           </div>
-        </section>
 
-        <section className="mt-24 border-t border-border pt-12 lg:mt-32 lg:pt-16">
-          <div className="grid gap-8 lg:grid-cols-[.7fr_1.3fr] lg:gap-16">
-            <div>
-              <p className="section-kicker">{copy.pillarsKicker}</p>
-              <h2 className="mt-4 max-w-lg text-3xl font-semibold tracking-[-.045em] text-primary-deep sm:text-4xl">{copy.pillarsTitle}</h2>
-            </div>
-            <ol className="grid gap-0 border-t border-border sm:grid-cols-3 sm:border-t-0">
-              {(["academic", "social", "exchange"] as const).map((value, index) => (
-                <li key={value} className="border-b border-border py-7 sm:border-b-0 sm:border-l sm:px-7 sm:py-0">
-                  <span className="font-mono text-[10px] text-accent">0{index + 1}</span>
-                  <h3 className="mt-5 text-xl font-semibold text-primary-deep">{copy.values[value].title}</h3>
-                  <p className="mt-3 text-sm leading-7 text-muted">{copy.values[value].description}</p>
-                </li>
-              ))}
-            </ol>
+          <figure className={`${styles.reveal} ${styles.identityMedia}`} data-reveal>
+            <Image
+              src={content.image}
+              alt={copy.imageAlt}
+              width={content.imageWidth}
+              height={content.imageHeight}
+              unoptimized
+              className="block h-auto w-full"
+            />
+            <figcaption className="mt-2 text-center text-xs font-medium text-muted" lang={imageCaption.lang}>{imageCaption.text}</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section className={`${styles.activitiesSection} px-0! py-[clamp(1.75rem,3.5vw,3.5rem)]!`} aria-labelledby="about-activities-title">
+        <div className={publicPageWidth}>
+          <header className={`${styles.reveal} ${styles.activitiesHeader}`} data-reveal>
+            <h2 id="about-activities-title" className="mt-0!">{copy.pillarsTitle}</h2>
+          </header>
+
+          <div className={`${styles.activityGrid} mt-8!`}>
+            {activities.map(({ id, image, alt }) => (
+              <Link key={id} href={`/activities/${id}`} className={`${styles.reveal} ${styles.activityCard}`} data-activity={id} data-reveal>
+                <div className={styles.activityMedia}>
+                  <Image src={image} alt={alt} fill sizes="(min-width: 900px) 31vw, (min-width: 600px) 50vw, 100vw" className={styles.activityImage} />
+                  <span className={styles.activityShade} aria-hidden="true" />
+                  <div className={styles.activityHeading}>
+                    <h3>{copy.values[id].title}</h3>
+                  </div>
+                </div>
+
+                <div className={styles.activityBody}>
+                  <p>{copy.values[id].description}</p>
+                </div>
+              </Link>
+            ))}
           </div>
-        </section>
-      </div>
-    </main>
+        </div>
+      </section>
+    </AboutPageShell>
   );
 }

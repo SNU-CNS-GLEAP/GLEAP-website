@@ -37,7 +37,7 @@ export default async function MemberCommunityPage({ params }: Props) {
               <span className="font-serif text-2xl text-primary/35">{String(index + 1).padStart(2, "0")}</span>
               <div>
                 <div className="mb-3 flex flex-wrap items-center gap-2 text-[.7rem] uppercase tracking-[.1em] text-muted">
-                  <span className={`border px-2.5 py-1 font-semibold ${post.category === "notice" ? "border-[#b49347] text-[#826a31]" : "border-border text-foreground"}`}>
+                  <span className={`border px-2.5 py-1 font-semibold ${post.category === "notice" ? "border-accent text-primary" : "border-border text-foreground"}`}>
                     {post.category === "notice" ? t("notice") : t("freePost")}
                   </span>
                   <span className="font-semibold text-foreground">{post.authorName}</span>

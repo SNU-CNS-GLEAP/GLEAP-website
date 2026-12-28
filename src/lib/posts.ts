@@ -68,7 +68,19 @@ type PostInput = {
   bodyEn: string | null;
   authorName: string | null;
   publishedAt: Date;
+  photo?: string | null;
 };
+
+export function isUploadedPostPhoto(value: FormDataEntryValue): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname.endsWith(".public.blob.vercel-storage.com") &&
+      !url.username && !url.password && !url.port;
+  } catch {
+    return false;
+  }
+}
 
 export async function createPost(input: PostInput) {
   const [row] = await db
@@ -82,6 +94,7 @@ export async function createPost(input: PostInput) {
       bodyEn: input.bodyEn,
       authorName: input.authorName,
       publishedAt: input.publishedAt,
+      photo: input.photo,
     })
     .returning({ id: posts.id });
   return row.id;
@@ -99,6 +112,7 @@ export async function updatePost(id: number, input: PostInput) {
       bodyEn: input.bodyEn,
       authorName: input.authorName,
       publishedAt: input.publishedAt,
+      photo: input.photo,
       // 실제 마지막 수정 시각 갱신 — schema.ts에 적어둔 대로 Postgres가 자동으로 해주지 않음.
       updatedAt: new Date(),
     })

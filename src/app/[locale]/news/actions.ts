@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { isActivityNewsFilter } from "@/lib/activity-news";
 import { assertCsrfToken } from "@/lib/csrf";
 import { isPostSection } from "@/lib/post-sections";
 
@@ -16,10 +17,12 @@ export async function searchNews(locale: string, formData: FormData) {
   const q = String(formData.get("q") ?? "").trim();
   const type = String(formData.get("type") ?? "").trim();
   const section = String(formData.get("section") ?? "").trim();
+  const activity = String(formData.get("activity") ?? "").trim();
 
   if (q) params.set("q", q);
   if (type) params.set("type", type);
   if (isPostSection(section)) params.set("section", section);
+  if (section === "activity" && isActivityNewsFilter(activity)) params.set("activity", activity);
 
   const queryString = params.toString();
   redirect(`/${locale}/news${queryString ? `?${queryString}` : ""}`);

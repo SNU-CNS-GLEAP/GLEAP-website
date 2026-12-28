@@ -18,6 +18,9 @@ const localeLabels: Record<string, string> = {
   en: "English",
 };
 
+const headerScrollThreshold = 8;
+const activeHeaderControl = '[aria-expanded="true"], :focus-visible';
+
 function GlobeIcon() {
   return (
     <span aria-hidden="true" className="relative block h-[19px] w-[19px] rounded-full border-[1.5px] border-current">
@@ -38,13 +41,13 @@ function CloseIcon() {
 
 function MegaTrigger({
   label,
-  active,
+  highlighted,
   open,
   controls,
   onOpen,
 }: {
   label: string;
-  active: boolean;
+  highlighted: boolean;
   open: boolean;
   controls: string;
   onOpen: () => void;
@@ -57,7 +60,8 @@ function MegaTrigger({
       onFocus={onOpen}
       aria-expanded={open}
       aria-controls={controls}
-      className={`flex h-[76px] items-center border-b-2 px-4 text-[16px] font-semibold tracking-[-.01em] transition hover:border-accent hover:text-primary ${active || open ? "border-accent text-primary-deep" : "border-transparent"}`}
+      data-highlighted={highlighted || undefined}
+      className={`site-mega-trigger relative flex h-[76px] items-center border-b-2 border-transparent px-4 text-[16px] font-semibold tracking-[-.01em] transition-colors duration-150 hover:text-primary motion-reduce:transition-none ${highlighted ? "text-primary-deep" : ""}`}
     >
       {label}
     </button>
@@ -103,6 +107,95 @@ export function Nav({ activityItems, settings }: { activityItems: ActivityNavIte
   }, [pathname]);
 
   useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+
+    const root = document.documentElement;
+    let headerHeight = 0;
+    let scrollFrame = 0;
+    let keyboardFrame = 0;
+
+    const getScrollPosition = () =>
+      Math.max(0, Math.min(window.scrollY, root.scrollHeight - root.clientHeight));
+
+    let scrollReference = getScrollPosition();
+
+    const showHeader = () => {
+      scrollReference = getScrollPosition();
+      root.removeAttribute("data-site-header-hidden");
+    };
+
+    const measureHeader = () => {
+      headerHeight = header.offsetHeight;
+      root.style.setProperty("--site-header-height", `${headerHeight}px`);
+      if (getScrollPosition() <= headerHeight) showHeader();
+    };
+
+    const updateHeader = () => {
+      scrollFrame = 0;
+      const position = getScrollPosition();
+      if (position <= headerHeight || header.querySelector(activeHeaderControl)) {
+        showHeader();
+        return;
+      }
+
+      // Measure from the last turning point so small movements in one direction can accumulate.
+      if (root.hasAttribute("data-site-header-hidden")) {
+        scrollReference = Math.max(scrollReference, position);
+        if (scrollReference - position > headerScrollThreshold) showHeader();
+      } else {
+        scrollReference = Math.min(scrollReference, position);
+        if (position - scrollReference > headerScrollThreshold) {
+          scrollReference = position;
+          root.setAttribute("data-site-header-hidden", "");
+        }
+      }
+    };
+
+    const scheduleHeaderUpdate = () => {
+      if (!scrollFrame) scrollFrame = window.requestAnimationFrame(updateHeader);
+    };
+
+    const prepareForTab = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || !root.hasAttribute("data-site-header-hidden")) return;
+
+      // Make the sticky links visible before the browser scrolls to the next focused element.
+      root.setAttribute("data-site-header-tabbing", "");
+      showHeader();
+      keyboardFrame = window.requestAnimationFrame(() => {
+        keyboardFrame = 0;
+        root.removeAttribute("data-site-header-tabbing");
+      });
+    };
+
+    const resizeObserver = new ResizeObserver(measureHeader);
+    const menuObserver = new MutationObserver(() => {
+      if (header.querySelector(activeHeaderControl)) showHeader();
+    });
+
+    showHeader();
+    measureHeader();
+    resizeObserver.observe(header);
+    menuObserver.observe(header, { subtree: true, attributes: true, attributeFilter: ["aria-expanded"] });
+    header.addEventListener("focusin", showHeader);
+    document.addEventListener("keydown", prepareForTab, true);
+    window.addEventListener("scroll", scheduleHeaderUpdate, { passive: true });
+
+    return () => {
+      resizeObserver.disconnect();
+      menuObserver.disconnect();
+      header.removeEventListener("focusin", showHeader);
+      document.removeEventListener("keydown", prepareForTab, true);
+      window.removeEventListener("scroll", scheduleHeaderUpdate);
+      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
+      if (keyboardFrame) window.cancelAnimationFrame(keyboardFrame);
+      root.removeAttribute("data-site-header-hidden");
+      root.removeAttribute("data-site-header-tabbing");
+      root.style.removeProperty("--site-header-height");
+    };
+  }, [pathname]);
+
+  useEffect(() => {
     if (!openMega && !languageOpen) return;
 
     const onPointerDown = (event: MouseEvent) => {
@@ -118,9 +211,9 @@ export function Nav({ activityItems, settings }: { activityItems: ActivityNavIte
         : headerRef.current?.querySelector<HTMLButtonElement>(
             `[aria-controls="site-mega-${openMega}"]`,
           );
+      trigger?.focus({ preventScroll: true });
       setOpenMega(null);
       setLanguageOpen(false);
-      trigger?.focus();
     };
 
     document.addEventListener("mousedown", onPointerDown);
@@ -139,14 +232,10 @@ export function Nav({ activityItems, settings }: { activityItems: ActivityNavIte
     isAdminSession || (pathname.startsWith("/write") && !pathname.startsWith("/write/login"));
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  const highlightedMenu = openMega ?? (["about", "members", "activities", "news"] as const).find((menu) => isActive(`/${menu}`));
   const isEnglish = locale === "en";
   const megaContent = openMega === "about"
     ? {
-        eyebrow: "ABOUT GLEAP",
-        title: isEnglish ? "Science connected by people" : "사람으로 연결되는 과학",
-        description: isEnglish
-          ? "Discover GLEAP's identity, message, history, and the rhythm of its year."
-          : "GLEAP의 정체성과 인사말, 성장의 기록, 한 해의 흐름을 살펴보세요.",
         rootHref: "/about" as const,
         rootLabel: navigation.about,
         items: aboutNavigationItems.map((item) => {
@@ -156,11 +245,6 @@ export function Nav({ activityItems, settings }: { activityItems: ActivityNavIte
       }
     : openMega === "members"
     ? {
-        eyebrow: "GLEAP PEOPLE",
-        title: isEnglish ? "People who explore together" : "함께 탐구하는 사람들",
-        description: isEnglish
-          ? "Meet the current members shaping GLEAP and the alumni who have shared its journey."
-          : "GLEAP을 만들어가는 현재 구성원과 그 여정을 함께한 동문을 만나보세요.",
         rootHref: "/members" as const,
         rootLabel: navigation.members,
         items: [
@@ -170,11 +254,6 @@ export function Nav({ activityItems, settings }: { activityItems: ActivityNavIte
       }
     : openMega === "activities"
       ? {
-          eyebrow: "GLEAP PROGRAMS",
-          title: isEnglish ? "Curiosity put into action" : "호기심을 행동으로",
-          description: isEnglish
-            ? "Explore the programs where scientific curiosity becomes shared experience and meaningful action."
-            : "과학적 호기심이 함께하는 경험과 의미 있는 실천으로 이어지는 활동을 살펴보세요.",
           rootHref: "/activities" as const,
           rootLabel: navigation.activities,
           items: activityItems.map((item) => ({
@@ -185,11 +264,6 @@ export function Nav({ activityItems, settings }: { activityItems: ActivityNavIte
         }
       : openMega === "news"
         ? {
-            eyebrow: "GLEAP NEWSROOM",
-            title: isEnglish ? "Stories from across GLEAP" : "GLEAP의 오늘을 전하는 소식",
-            description: isEnglish
-              ? "Browse notices, academic updates, and stories from GLEAP activities."
-              : "공지사항과 학술 소식, 활동 현장의 이야기를 한곳에서 살펴보세요.",
             rootHref: "/news" as const,
             rootLabel: navigation.news,
             items: POST_SECTIONS.map((section) => ({
@@ -206,6 +280,12 @@ export function Nav({ activityItems, settings }: { activityItems: ActivityNavIte
       onMouseLeave={() => {
         setOpenMega(null);
         setLanguageOpen(false);
+      }}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+          setOpenMega(null);
+          setLanguageOpen(false);
+        }
       }}
       className={`sticky top-0 z-40 w-full border-b bg-background ${isAdminMode ? "border-b-2 border-admin" : "border-border/80"}`}
     >
@@ -244,7 +324,7 @@ export function Nav({ activityItems, settings }: { activityItems: ActivityNavIte
         >
           <MegaTrigger
             label={navigation.about}
-            active={isActive("/about")}
+            highlighted={highlightedMenu === "about"}
             open={openMega === "about"}
             controls="site-mega-about"
             onOpen={() => {
@@ -254,7 +334,7 @@ export function Nav({ activityItems, settings }: { activityItems: ActivityNavIte
           />
           <MegaTrigger
             label={navigation.members}
-            active={isActive("/members")}
+            highlighted={highlightedMenu === "members"}
             open={openMega === "members"}
             controls="site-mega-members"
             onOpen={() => {
@@ -264,7 +344,7 @@ export function Nav({ activityItems, settings }: { activityItems: ActivityNavIte
           />
           <MegaTrigger
             label={navigation.activities}
-            active={isActive("/activities")}
+            highlighted={highlightedMenu === "activities"}
             open={openMega === "activities"}
             controls="site-mega-activities"
             onOpen={() => {
@@ -274,7 +354,7 @@ export function Nav({ activityItems, settings }: { activityItems: ActivityNavIte
           />
           <MegaTrigger
             label={navigation.news}
-            active={isActive("/news")}
+            highlighted={highlightedMenu === "news"}
             open={openMega === "news"}
             controls="site-mega-news"
             onOpen={() => {
@@ -375,45 +455,35 @@ export function Nav({ activityItems, settings }: { activityItems: ActivityNavIte
           className="site-mega-panel absolute inset-x-0 top-full z-50 hidden border-b border-t border-border bg-background shadow-[0_24px_70px_rgba(7,27,73,.14)] lg:block"
           aria-label={megaContent.rootLabel}
         >
-          <div className="mx-auto grid max-w-[94rem] grid-cols-[minmax(18rem,.72fr)_minmax(0,1.28fr)] px-10 xl:px-12">
-            <div className="border-r border-border py-9 pr-12">
-              <p className="font-mono text-[10px] font-semibold tracking-[.16em] text-accent">{megaContent.eyebrow}</p>
-              <h2 className="site-mega-title mt-4 max-w-[12ch] text-[clamp(2rem,3vw,3.25rem)] font-semibold leading-[1.04] tracking-[-.055em] text-primary-deep">
-                {megaContent.title}
-              </h2>
-              <p className="mt-5 max-w-md text-[13px] leading-7 text-muted">{megaContent.description}</p>
+          <div className="mx-auto max-w-[94rem] px-10 py-8 xl:px-12">
+            <div className="flex items-center justify-between border-b border-primary-deep pb-4">
+              <span className="text-[10px] font-semibold uppercase tracking-[.15em] text-muted">
+                {isEnglish ? "Explore" : "살펴보기"}
+              </span>
+              <Link
+                href={megaContent.rootHref}
+                onClick={() => setOpenMega(null)}
+                className="flex items-center gap-3 text-[12px] font-semibold text-primary-deep transition hover:gap-4 hover:text-accent"
+              >
+                {isEnglish ? `All ${megaContent.rootLabel}` : `${megaContent.rootLabel} 전체 보기`}
+                <span aria-hidden="true">↗</span>
+              </Link>
             </div>
 
-            <div className="py-9 pl-12">
-              <div className="flex items-center justify-between border-b border-primary-deep pb-4">
-                <span className="text-[10px] font-semibold uppercase tracking-[.15em] text-muted">
-                  {isEnglish ? "Explore" : "살펴보기"}
-                </span>
+            <div className={`grid grid-cols-2 gap-x-10 ${megaContent.items.length === 4 ? "xl:grid-cols-4" : megaContent.items.length === 3 ? "lg:grid-cols-3" : ""}`}>
+              {megaContent.items.map((item, index) => (
                 <Link
-                  href={megaContent.rootHref}
+                  key={item.href}
+                  href={item.href}
+                  lang={"lang" in item ? item.lang : undefined}
                   onClick={() => setOpenMega(null)}
-                  className="flex items-center gap-3 text-[12px] font-semibold text-primary-deep transition hover:gap-4 hover:text-accent"
+                  className="group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center border-b border-border py-4 transition hover:border-accent"
                 >
-                  {isEnglish ? `All ${megaContent.rootLabel}` : `${megaContent.rootLabel} 전체 보기`}
-                  <span aria-hidden="true">↗</span>
+                  <span className="font-mono text-[10px] tracking-[.12em] text-muted">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="text-[15px] font-semibold text-foreground transition group-hover:text-primary">{item.label}</span>
+                  <span className="translate-x-0 text-sm text-accent transition group-hover:translate-x-1" aria-hidden="true">→</span>
                 </Link>
-              </div>
-
-              <div className="grid grid-cols-2 gap-x-10">
-                {megaContent.items.map((item, index) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    lang={"lang" in item ? item.lang : undefined}
-                    onClick={() => setOpenMega(null)}
-                    className="group grid min-h-20 grid-cols-[2.5rem_1fr_auto] items-center border-b border-border transition hover:border-accent"
-                  >
-                    <span className="font-mono text-[10px] tracking-[.12em] text-muted">{String(index + 1).padStart(2, "0")}</span>
-                    <span className="text-[15px] font-semibold text-foreground transition group-hover:text-primary">{item.label}</span>
-                    <span className="translate-x-0 text-sm text-accent transition group-hover:translate-x-1" aria-hidden="true">→</span>
-                  </Link>
-                ))}
-              </div>
+              ))}
             </div>
           </div>
         </div>

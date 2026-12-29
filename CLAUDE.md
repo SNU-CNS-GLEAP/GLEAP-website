@@ -366,6 +366,27 @@ Neon이 소식 게시물의 유일한 저장소라, 실수로 지우거나 DB �
   - 새 기수를 추가할 때: `cohorts/16.ts` 파일을 만들고 `index.ts`의 import 목록과 `cohorts` 배열에
     한 줄씩 추가. Next.js/webpack이 정적으로 분석 가능해야 해서 `fs.readdirSync` 같은 자동 스캔 대신
     명시적 import 나열 방식을 씀 — 파일 하나 깜빡하면 그 기수만 안 보이는 정도라 실수해도 눈에 잘 띔
+- **비공개 멤버 (`hiddenMembers`, 2026-12-29)**: 이름 공개 동의를 받지 못한 1~13기 전원을
+  `members`에서 `hiddenMembers`로 옮겼다. 화면에는 기존 카드 양식 그대로 **이름 자리에 "GLEAP",
+  그 아래 학과만** 나온다. 직책은 표시하지 않는다(직책은 기수와 합치면 누구인지 특정되므로). 동의를 받으면 그 사람의
+  줄을 같은 파일의 `members`로 옮기면 공개된다
+  - 이름은 렌더링이 아니라 `members/index.ts`에서 제거한다. 클라이언트 컴포넌트에 넘긴 prop은
+    화면에 안 그려도 HTML에 실리기 때문. 화면에는 `cohorts`만 쓰고, 이름이 든 원본
+    `cohortRecords`는 `member-auth.ts`(가입 시 기수 자동 연동) 같은 서버 로직에서만 쓸 것
+  - `index.ts`에 `server-only`를 걸어, 클라이언트 컴포넌트가 명단을 값으로 import하면
+    빌드가 실패한다(타입 import는 무관)
+  - **한계: 레포가 public이라 `cohorts/*.ts`와 git 히스토리에는 이름이 그대로 보인다.**
+    이 장치는 웹사이트 노출만 막는다
+- **사진 없는 카드 (2026-12-29)**: Alumni 페이지도 사진 칸을 표시한다. `photo`가 없으면
+  `PlaceholderPortrait.tsx`의 얼굴 없는 사람 모양이 들어간다. 머리 7종 × 색 5종을 **기수
+  번호와 명단 순서로만** 배정한다 — 실제 인물의 특징을 반영하면 이름을 가린 의미가 없어지므로 금지.
+  지금 구성원이 alumni로 넘어가면 그 사진도 Alumni 페이지에 그대로 나온다
+- **두 기수에서 활동한 사람**은 두 기수 파일에 모두 넣는다(1~5기에 19명). 그래서 기수별
+  인원수를 더하면 실제 사람 수보다 많다
+- **구성원 이메일 (2026-12-29)**: `mailto:` 링크를 쓰지 않는다. 메일 아이콘을 누르면 아이콘 오른쪽에
+  (좁은 카드에서는 소개 바로 아래에) `example at snu.ac.kr` 형태로 펼쳐진다(스팸 수집 봇 대비). 데이터 파일에는 평소처럼 `@`로 적고,
+  변환은 `members/index.ts`의 `obfuscateEmail()`이 한다 — 페이지 소스에도 `@` 주소가 남지 않게
+  하려는 것. 단, 레포가 public이라 `cohorts/*.ts`에는 원래 주소가 보인다
 - **구성원 사진**: `public/members/` 아래에 `{기수id}{실명}.jpg` 이름으로 커밋 (예: `/members/15문현호.jpg`).
   이름이 어차피 화면에 그대로 노출되므로 파일명도 실명 기반으로 통일 — 별도 식별자(학번 등)를 새로 만들지 않음.
   카드 렌더링은 `src/components/MemberCard.tsx` 하나를 `/members`, `/members/alumni` 양쪽에서 공유
@@ -385,25 +406,16 @@ Neon이 소식 게시물의 유일한 저장소라, 실수로 지우거나 DB �
   members" 목록, 11·12기는 Wix Alumni 페이지의 기수 드롭다운이 SSR로 내려주는 JSON을 직접
   파싱해 확인). 1~10기는 Wix 쪽에도 드롭다운 옵션(8~12기)만 있고 실제 등록된 인원이 없어
   그대로 빈 자리표시자(`members: []`)로 남겨둠 — 나중에 명단이 확인되면 채울 것
-- **Alumni 페이지 UI (2026-08-27 갱신)**: 드롭다운으로 클라이언트에서 필터링하던 기존 방식
-  (`AlumniCohortBrowser`, 클라이언트 컴포넌트)을 버리고 `/activities`·`/activities/[category]`와
-  똑같은 패턴으로 재구성함 — 기수별로 실제 URL을 갖는 정적 페이지가 외부 링크 공유·북마크에
-  유리하다는 판단.
-  - `/members/alumni` — 전체 기수를 최신순으로 나열하고 각 기수로 가는 링크만 보여주는 서버
-    컴포넌트 (`activities/page.tsx`와 동일 구조)
-  - `/members/alumni/[id]` — 기수 하나의 명단을 보여주는 서버 컴포넌트. `generateStaticParams()`가
-    `alumniCohorts`의 모든 id를 미리 생성하고, 존재하지 않는 id는 `notFound()`로 404 처리
-    (`activities/[category]/page.tsx`와 동일 구조)
-  - 기수 전환 UI는 예전 드롭다운 감성을 그대로 살리되, 관리자 화면의 "떠 있는 수정 버튼" 패턴과
-    같은 방식으로 아주 작은 클라이언트 컴포넌트(`AlumniCohortSelect`) 하나만 페이지 상단에
-    "섬"처럼 얹었다. 페이지 자체는 여전히 서버 컴포넌트라 `generateStaticParams`/`notFound`가
-    그대로 적용되고, 이 컴포넌트만 하이드레이션 후 `<select>`의 `onChange`에서
-    `useRouter()`(최상위에서 호출, 콜백 안에서 호출하면 Hooks 규칙 위반)로 `/members/alumni/{id}`로
-    `push`한다 — URL이 실제로 바뀌므로 새로고침·공유·북마크 모두 그 기수 그대로 유지됨
-  - 서버 컴포넌트가 클라이언트 컴포넌트를 자식으로 렌더링하는 것 자체는 정적 생성에 영향을 주지
-    않으므로, 두 라우트 모두 `npm run build` 출력에서 `●`(SSG)로 찍힘 —
-    `Nav.tsx`/`MobileNav.tsx`의 "Alumni" 메뉴는 `DEFAULT_ALUMNI_COHORT_ID`를 이용해 최신 alumni
-    기수 페이지로 바로 연결(기존 그대로 유지)
+- **Alumni 페이지 주소 (2026-12-29 갱신)**: 명단은 기수마다 실제 URL을 갖는
+  `/members/alumni/[id]`에만 있다. 새로고침·공유·북마크해도 그 기수가 유지되게 하려는 것이므로,
+  URL을 바꾸지 않고 클라이언트 상태로만 기수를 전환하는 방식으로 되돌리지 말 것
+  - `/members/alumni`는 가장 최근 alumni 기수(최신 기수 - 2)로 리다이렉트만 한다. 이미 공유된
+    주소를 위한 것이고, 사이트 안의 메뉴와 탭은 `ALUMNI_HREF`(`members/index.ts`)로 바로 연결한다.
+    새 기수를 추가하면 주소도 자동으로 다음 기수를 가리킨다
+  - `Nav`/`MobileNav`는 클라이언트 컴포넌트라 `members/index.ts`를 import할 수 없다(`server-only`).
+    레이아웃이 `alumniHref` prop으로 내려준다
+  - 기수 탭은 `AlumniCohortBrowser`의 `<Link>`다. `generateStaticParams()`가 모든 기수를 미리
+    생성하고(`●` SSG), 없는 기수는 404
 - 영문 작성 시 [서울대 자연대 공식 GLEAP 소개 페이지](https://science.snu.ac.kr/en/campus-life/activity/gleap)를
   톤·용어 참고용으로 사용 (활동 3분류를 Academic / Social Contribution / Exchange로 표기).
   `about.ts`는 이미 이 페이지를 참고해 실제 영문으로 채워둔 예시임 — 그대로 복사하지 말고 참고만 할 것

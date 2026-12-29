@@ -58,7 +58,5 @@ export async function createPostAction(locale: string, formData: FormData) {
     publishedAt,
   });
 
-  // redirect()는 예외를 던지므로 반드시 그 전에 캐시를 버려야 한다.
-  revalidateNewsCache(id);
   redirect(`/${locale}/news/${id}`);
 }

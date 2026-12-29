@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
+import { ALUMNI_HREF } from "@/content/members";
 import { activityNavigationItems } from "@/content/activities";
 import {
   defaultHomeContent,
@@ -107,7 +108,7 @@ export default async function RootLayout({
           <a href="#main-content" className="skip-link">
             {t("skipToContent")}
           </a>
-          <Nav activityItems={activityItems} settings={settings} />
+          <Nav activityItems={activityItems} alumniHref={ALUMNI_HREF} settings={settings} />
           <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
             {children}
           </div>

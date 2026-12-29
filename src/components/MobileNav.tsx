@@ -9,7 +9,6 @@ import { aboutNavigationItems } from "@/content/about-navigation";
 import { localize } from "@/lib/localized-text";
 import { POST_SECTIONS, POST_SECTION_LABELS } from "@/lib/post-sections";
 import { logout } from "@/app/[locale]/write/(dashboard)/actions";
-import { DEFAULT_ALUMNI_COHORT_ID } from "@/content/members";
 import { CsrfInputs } from "@/components/CsrfInputs";
 
 const localeLabels: Record<string, string> = {
@@ -22,12 +21,14 @@ export function MobileNav({
   isAdminMode,
   csrfToken,
   activityItems,
+  alumniHref,
   navigation,
 }: {
   locale: string;
   isAdminMode: boolean;
   csrfToken: string;
   activityItems: ActivityNavItem[];
+  alumniHref: string;
   navigation: NavCopy;
 }) {
   const pathname = usePathname();
@@ -147,7 +148,7 @@ export function MobileNav({
           <Link href="/members" onClick={closeNav} aria-current={pathname === "/members" ? "page" : undefined} className="py-2 pl-4 text-base text-muted hover:text-primary">
             {navigation.membersCurrent}
           </Link>
-          <Link href="/members/alumni" onClick={closeNav} className="py-2 pl-4 text-base text-muted hover:text-primary">
+          <Link href={alumniHref} onClick={closeNav} className="py-2 pl-4 text-base text-muted hover:text-primary">
             {navigation.membersAlumni}
           </Link>
 

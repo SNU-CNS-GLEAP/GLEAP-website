@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import type { Cohort } from "@/content/members";
 import { localize } from "@/lib/localized-text";
 import { MemberRoster } from "@/components/MemberCard";
@@ -10,31 +11,29 @@ type Props = {
   // The supplied cohorts are in ascending order.
   cohorts: Cohort[];
   locale: string;
-  defaultCohortId: number;
+  selectedId: number;
   selectLabel: string;
   emptyLabel: string;
-  linkCohorts?: boolean;
-  contactMessage?: string;
+  contactMessage: string;
 };
 
-export function AlumniCohortBrowser({ cohorts, locale, defaultCohortId, selectLabel, emptyLabel, linkCohorts = false, contactMessage }: Props) {
-  const [selectedId, setSelectedId] = useState(defaultCohortId);
-  const currentId = linkCohorts ? defaultCohortId : selectedId;
-  const selected = cohorts.find((cohort) => cohort.id === currentId) ?? cohorts.at(-1);
+export function AlumniCohortBrowser({ cohorts, locale, selectedId, selectLabel, emptyLabel, contactMessage }: Props) {
+  const t = useTranslations("MembersPage");
+  const selected = cohorts.find((cohort) => cohort.id === selectedId);
   const label = selected ? localize(selected.label, locale) : null;
   const options = [...cohorts].reverse();
   const controlsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controls = controlsRef.current;
-    const active = controls?.querySelector<HTMLElement>('[aria-pressed="true"], [aria-current="page"]');
+    const active = controls?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!controls || !active) return;
 
     const start = active.offsetLeft;
     const end = start + active.offsetWidth;
     if (start < controls.scrollLeft) controls.scrollLeft = start;
     else if (end > controls.scrollLeft + controls.clientWidth) controls.scrollLeft = end - controls.clientWidth;
-  }, [currentId]);
+  }, [selectedId]);
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -44,7 +43,7 @@ export function AlumniCohortBrowser({ cohorts, locale, defaultCohortId, selectLa
           const isSelected = cohort.id === selected?.id;
           const className = `inline-flex min-h-11 shrink-0 items-center border-b-2 px-2 text-[15px] whitespace-nowrap hover:text-primary-deep! focus-visible:-outline-offset-2 ${isSelected ? "border-primary-deep font-bold text-primary-deep!" : "border-transparent font-medium text-muted!"}`;
 
-          return linkCohorts ? (
+          return (
             <Link
               key={cohort.id}
               href={`/members/alumni/${cohort.id}`}
@@ -56,27 +55,19 @@ export function AlumniCohortBrowser({ cohorts, locale, defaultCohortId, selectLa
             >
               {option.text}
             </Link>
-          ) : (
-            <button
-              key={cohort.id}
-              type="button"
-              aria-pressed={isSelected}
-              lang={option.lang}
-              className={className}
-              onClick={() => setSelectedId(cohort.id)}
-            >
-              {option.text}
-            </button>
           );
         })}
       </div>
       {selected && label && (
         <section className="flex flex-col gap-6" aria-labelledby="alumni-cohort" aria-live="polite">
-          <h2 id="alumni-cohort" className="text-[28px] leading-tight font-bold text-primary-deep" lang={label.lang}>{label.text}</h2>
+          <h2 id="alumni-cohort" className="text-[28px] leading-tight font-bold text-primary-deep">
+            <span lang={label.lang}>{label.text}</span>
+            <span className="ml-2 text-sm font-medium text-muted">{t("peopleCount", { count: selected.members.length })}</span>
+          </h2>
           {selected.members.length > 0 ? (
             <>
-              <MemberRoster members={selected.members} locale={locale} showPhotos={false} />
-              {contactMessage && <p className="text-center text-xs text-muted">{contactMessage}</p>}
+              <MemberRoster members={selected.members} locale={locale} cohortId={selected.id} />
+              <p className="text-center text-xs text-muted">{contactMessage}</p>
             </>
           ) : (
             <p className="text-sm text-muted">{emptyLabel}</p>

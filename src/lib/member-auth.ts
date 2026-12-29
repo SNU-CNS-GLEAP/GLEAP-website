@@ -10,7 +10,7 @@ import { redirect } from "next/navigation";
 
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import { cohorts } from "@/content/members";
+import { cohortRecords } from "@/content/members";
 import {
   isMemberEmailConfigured,
   sendMemberVerificationEmail,
@@ -183,8 +183,8 @@ export const memberAuth = betterAuth({
           let matchedInstagram: string | null = null;
           let matchedGithub: string | null = null;
 
-          for (const c of cohorts) {
-            const found = c.members.find(
+          for (const c of cohortRecords) {
+            const found = [...c.members, ...c.hiddenMembers].find(
               (m) => (m.surname.ko + m.givenName.ko) === user.name || (m.givenName.en + " " + m.surname.en) === user.name,
             );
             if (found) {

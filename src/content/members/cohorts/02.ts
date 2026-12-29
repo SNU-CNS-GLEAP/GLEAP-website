@@ -1,10 +1,11 @@
-import type { Cohort } from "../types";
+import type { CohortRecord } from "../types";
 
-export const cohort: Cohort = {
+export const cohort: CohortRecord = {
   id: 2,
   label: { ko: "2기", en: "2nd" },
   description: { ko: "GLEAP 2기 회원 명단입니다.", en: "Roster of GLEAP's 2nd generation members." },
-  members: [
+  members: [],
+  hiddenMembers: [
     { surname: { ko: "왕", en: "Wang" }, givenName: { ko: "나영", en: "Nayoung" }, department: { ko: "통계학과", en: "Dept of Statistics" } },
     { surname: { ko: "김", en: "Kim" }, givenName: { ko: "성수", en: "Seongsu" }, department: { ko: "물리천문학부", en: "Dept of Physics and Astronomy" } },
     { surname: { ko: "김", en: "Kim" }, givenName: { ko: "태우", en: "Taewoo" }, department: { ko: "수리과학부", en: "Dept of Mathematical Sciences" } },
@@ -23,5 +24,7 @@ export const cohort: Cohort = {
     { surname: { ko: "권", en: "Kwon" }, givenName: { ko: "영학", en: "Younghak" }, department: { ko: "수리과학부", en: "Dept of Mathematical Sciences" } },
     { surname: { ko: "신", en: "Shin" }, givenName: { ko: "진우", en: "Jinwoo" }, department: { ko: "수리과학부", en: "Dept of Mathematical Sciences" } },
     { surname: { ko: "조", en: "Cho" }, givenName: { ko: "창훈", en: "Changhoon" }, department: { ko: "수리과학부", en: "Dept of Mathematical Sciences" } },
+    { surname: { ko: "최", en: "Choi" }, givenName: { ko: "영균", en: "Youngkyun" }, department: { ko: "화학부", en: "Dept of Chemistry" } },
+    { surname: { ko: "하", en: "Ha" }, givenName: { ko: "지연", en: "Jiyeon" }, department: { ko: "생명과학부", en: "Dept of Biological Sciences" } },
   ],
 };

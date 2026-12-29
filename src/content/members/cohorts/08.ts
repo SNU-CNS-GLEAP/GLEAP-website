@@ -1,10 +1,11 @@
-import type { Cohort } from "../types";
+import type { CohortRecord } from "../types";
 
-export const cohort: Cohort = {
+export const cohort: CohortRecord = {
   id: 8,
   label: { ko: "8기", en: "8th" },
   description: { ko: "GLEAP 8기 회원 명단입니다.", en: "Roster of GLEAP's 8th generation members." },
-  members: [
+  members: [],
+  hiddenMembers: [
     { surname: { ko: "양", en: "Yang" }, givenName: { ko: "제원", en: "Jewon" }, department: { ko: "생명과학부", en: "Dept of Biological Sciences" } },
     { surname: { ko: "백", en: "Baek" }, givenName: { ko: "승우", en: "Seungwoo" }, department: { ko: "지구환경과학부", en: "Dept of Earth and Environmental Sciences" } },
     { surname: { ko: "안", en: "Ahn" }, givenName: { ko: "재환", en: "Jaehwan" }, department: { ko: "수리과학부", en: "Dept of Mathematical Sciences" } },

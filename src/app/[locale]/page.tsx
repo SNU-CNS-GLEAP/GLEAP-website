@@ -133,16 +133,6 @@ export default async function Home({ params }: Props) {
       imageAlt: copy.media.academicAlt,
     },
     {
-      id: "social",
-      title: copy.programs.social.title,
-      description: copy.programs.social.landingDescription,
-      tags: isEnglish
-        ? ["#Science Concert"]
-        : ["#자연과학콘서트"],
-      image: content.assets.social,
-      imageAlt: copy.media.socialAlt,
-    },
-    {
       id: "exchange",
       title: copy.programs.exchange.title,
       description: copy.programs.exchange.landingDescription,
@@ -151,6 +141,16 @@ export default async function Home({ params }: Props) {
         : ["#글립의 밤", "#공우교류", "#KPF교류", "#티:움(TI:um)교류"],
       image: content.assets.exchange,
       imageAlt: copy.media.exchangeAlt,
+    },
+    {
+      id: "social",
+      title: copy.programs.social.title,
+      description: copy.programs.social.landingDescription,
+      tags: isEnglish
+        ? ["#Science Concert"]
+        : ["#자연과학콘서트"],
+      image: content.assets.social,
+      imageAlt: copy.media.socialAlt,
     },
   ];
 

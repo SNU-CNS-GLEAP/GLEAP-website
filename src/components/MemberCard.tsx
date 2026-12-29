@@ -20,7 +20,7 @@ function MemberCard({ member, locale, showPhoto }: { member: Member; locale: str
   const photoSize = Math.ceil(Math.max(photoWidth, photoHeight * (crop?.sourceAspect ?? 1)) * (crop?.zoom ?? 1));
 
   return (
-    <li className={`flex min-w-0 items-center gap-3 py-5 lg:gap-4 ${showPhoto ? styles.withPortrait : ""}`}>
+    <li className="flex min-w-0 items-center gap-3 py-5 lg:gap-4">
       {showPhoto && (
         <div
           className="relative shrink-0 overflow-hidden rounded-md bg-[#EEF1F6] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-primary-deep/8"
@@ -44,16 +44,14 @@ function MemberCard({ member, locale, showPhoto }: { member: Member; locale: str
           )}
         </div>
       )}
-      <div className={`${styles.details} flex min-w-0 flex-1 items-center gap-3 lg:gap-4`}>
-        <div className="min-w-0 flex-1 wrap-break-word">
-          <h3 className="text-xl leading-tight font-bold text-primary-deep" lang={surname.lang}>{name}</h3>
-          <p className="mt-1 text-[15px] leading-6 text-muted">
-            {role?.text && <><span lang={role.lang}>{role.text}</span>{" · "}</>}
-            <span lang={department.lang}>{department.text}</span>
-          </p>
-        </div>
-        <MemberContactLinks name={name} email={member.email} links={member.links} />
+      <div className="min-w-0 flex-1 wrap-break-word">
+        <h3 className="text-xl leading-tight font-bold text-primary-deep" lang={surname.lang}>{name}</h3>
+        <p className="mt-1 text-[15px] leading-6 text-muted">
+          {role?.text && <><span lang={role.lang}>{role.text}</span>{" · "}</>}
+          <span lang={department.lang}>{department.text}</span>
+        </p>
       </div>
+      <MemberContactLinks name={name} email={member.email} links={member.links} />
     </li>
   );
 }

@@ -3,6 +3,7 @@ import { activityCategories } from "@/content/activities";
 import { routing } from "@/i18n/routing";
 import { getSiteUrl } from "@/lib/site-metadata";
 import { legalDocumentKeys } from "@/content/legal";
+import { isPublicPageVisible } from "@/content/public-page-visibility";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = getSiteUrl();
@@ -11,7 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...staticPaths,
     ...activityCategories.map((category) => `/activities/${category.id}`),
     ...legalDocumentKeys.map((document) => `/legal/${document}`),
-  ];
+  ].filter(isPublicPageVisible);
 
   return paths.flatMap((path) =>
     routing.locales.map((locale) => ({

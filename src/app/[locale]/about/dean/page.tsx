@@ -1,23 +1,28 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { AboutContentSection, AboutPageShell } from "@/components/AboutPageShell";
 import { deanPageContent } from "@/content/about-navigation";
+import { isPublicPageVisible } from "@/content/public-page-visibility";
 import { localizedAlternates } from "@/lib/site-metadata";
 import styles from "../../page.module.css";
 
 type Props = { params: Promise<{ locale: string }> };
+const path = "/about/dean";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  if (!isPublicPageVisible(path)) return {};
   const { locale } = await params;
   const copy = deanPageContent[locale === "en" ? "en" : "ko"];
   return {
     title: copy.title,
     description: copy.lede,
-    alternates: localizedAlternates(locale, "/about/dean"),
+    alternates: localizedAlternates(locale, path),
   };
 }
 
 export default async function DeanMessagePage({ params }: Props) {
+  if (!isPublicPageVisible(path)) notFound();
   const { locale } = await params;
   setRequestLocale(locale);
   const copy = deanPageContent[locale === "en" ? "en" : "ko"];

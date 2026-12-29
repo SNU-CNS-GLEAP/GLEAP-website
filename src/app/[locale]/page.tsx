@@ -128,7 +128,7 @@ export default async function Home({ params }: Props) {
       description: copy.programs.academic.landingDescription,
       tags: isEnglish
         ? ["#Academic Seminar", "#Journal Club", "#Monthly GLEAP"]
-        : ["#학술세미나", "#저널클럽", "#월간 GLEAP"],
+        : ["#학술세미나", "#저널클럽", "#월간GLEAP"],
       image: content.assets.academic,
       imageAlt: copy.media.academicAlt,
     },
@@ -137,8 +137,8 @@ export default async function Home({ params }: Props) {
       title: copy.programs.social.title,
       description: copy.programs.social.landingDescription,
       tags: isEnglish
-        ? ["#Science Concert", "#GLEAMING"]
-        : ["#자연과학콘서트", "#글리밍"],
+        ? ["#Science Concert"]
+        : ["#자연과학콘서트"],
       image: content.assets.social,
       imageAlt: copy.media.socialAlt,
     },
@@ -148,7 +148,7 @@ export default async function Home({ params }: Props) {
       description: copy.programs.exchange.landingDescription,
       tags: isEnglish
         ? ["#GLEAP Night", "#STEM Exchange", "#KPF Exchange", "#TI:um Exchange"]
-        : ["#글립의 밤", "#공유교류", "#KPF교류", "#티:움(TI:um)교류"],
+        : ["#글립의 밤", "#공우교류", "#KPF교류", "#티:움(TI:um)교류"],
       image: content.assets.exchange,
       imageAlt: copy.media.exchangeAlt,
     },

@@ -2,6 +2,26 @@
   border-bottom: 1px solid #e1e6ef;
 }
 
+@media (width < 40rem) {
+  .withPortrait .details {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .withPortrait .contacts {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    max-width: none;
+    /* Align the 18px icon with the name while keeping it centered in its 40px link. */
+    margin-inline-start: -11px;
+  }
+
+  .withPortrait .contacts > a:last-child {
+    justify-content: center;
+  }
+}
+
 @media (min-width: 40rem) {
   .roster > li:nth-last-child(2):nth-child(odd) {
     border-bottom: 0;

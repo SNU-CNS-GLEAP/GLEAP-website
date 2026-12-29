@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { SNSLinksOrder, type SNSLinks } from "@/content/members/types";
+import styles from "./MemberRoster.module.css";
 
 type ContactType = (typeof SNSLinksOrder)[number] | "email";
 
@@ -48,7 +49,7 @@ export function MemberContactLinks({ name, email, links }: { name: string; email
   const compactWidth = contacts.length > 2 ? "max-w-20" : "max-w-10 lg:max-w-20";
 
   return (
-    <div className={`flex shrink-0 flex-wrap justify-end xl:max-w-none xl:flex-nowrap ${compactWidth}`}>
+    <div className={`${styles.contacts} flex shrink-0 flex-wrap justify-end xl:max-w-none xl:flex-nowrap ${compactWidth}`}>
       {contacts.map(({ type, href }) => (
         <a
           key={type}

@@ -6,21 +6,23 @@ import {
   getLegalTitle,
   isLegalDocumentKey,
   legalDocumentKeys,
-  type LegalDocumentKey,
 } from "@/content/legal";
+import { isPublicPageVisible } from "@/content/public-page-visibility";
 import styles from "./page.module.css";
 
 type Props = {
   params: Promise<{ locale: string; document: string }>;
 };
 
+const visibleDocuments = legalDocumentKeys.filter((key) => isPublicPageVisible(`/legal/${key}`));
+
 export function generateStaticParams() {
-  return legalDocumentKeys.map((document) => ({ document }));
+  return visibleDocuments.map((document) => ({ document }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, document } = await params;
-  if (!isLegalDocumentKey(document)) return {};
+  if (!isLegalDocumentKey(document) || !visibleDocuments.includes(document)) return {};
   const policy = getLegalDocument(locale, document);
   return {
     title: policy.title,
@@ -36,9 +38,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function LegalDocumentPage({ params }: Props) {
   const { locale, document } = await params;
-  if (!isLegalDocumentKey(document)) notFound();
+  if (!isLegalDocumentKey(document) || !visibleDocuments.includes(document)) notFound();
 
   const policy = getLegalDocument(locale, document);
+  const relatedDocuments = policy.related?.filter((key) => visibleDocuments.includes(key)) ?? [];
   const isEnglish = locale === "en";
 
   return (
@@ -58,7 +61,7 @@ export default async function LegalDocumentPage({ params }: Props) {
       <div className={`${styles.shell} ${styles.layout}`}>
         <nav className={styles.index} aria-label={isEnglish ? "Legal documents" : "정책 문서"}>
           <p>{isEnglish ? "Documents" : "정책 문서"}</p>
-          {legalDocumentKeys.map((key) => (
+          {visibleDocuments.map((key) => (
             <Link
               key={key}
               href={`/legal/${key}`}
@@ -120,16 +123,16 @@ export default async function LegalDocumentPage({ params }: Props) {
             </section>
           ) : null}
 
-          {policy.related?.length ? (
+          {relatedDocuments.length > 0 && (
             <aside className={styles.related}>
               <p>{isEnglish ? "Related documents" : "함께 확인할 문서"}</p>
               <div>
-                {policy.related.map((key: LegalDocumentKey) => (
+                {relatedDocuments.map((key) => (
                   <Link key={key} href={`/legal/${key}`}>{getLegalTitle(locale, key)} →</Link>
                 ))}
               </div>
             </aside>
-          ) : null}
+          )}
         </article>
       </div>
     </main>

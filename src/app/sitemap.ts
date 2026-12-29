@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
+import { isPublicPageVisible } from "@/content/public-page-visibility";
 import { activityCategories } from "@/content/activities";
 import { routing } from "@/i18n/routing";
 import { getSiteUrl } from "@/lib/site-metadata";
 import { legalDocumentKeys } from "@/content/legal";
-import { isPublicPageVisible } from "@/content/public-page-visibility";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = getSiteUrl();

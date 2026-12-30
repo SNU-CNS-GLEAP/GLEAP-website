@@ -24,10 +24,15 @@ export function MemberActivationForm({ locale, siteKey, csrfToken }: {
     }, 0);
     return () => clearTimeout(flag);
   }, []);
-  if (token === null) return <p aria-live="polite">{t("loadingInvite")}</p>;
-  if (done) return <p role="status" className="bg-emerald-50 p-5 text-emerald-900">{notice}</p>;
+  // 메일 링크로 들어온 경우와 이메일을 직접 입력하러 온 경우의 제목이 다르다.
+  const heading = (
+    <h1 className="text-3xl font-semibold text-primary-deep">{t(token === "" ? "recoveryTitle" : "signupTitle")}</h1>
+  );
+  if (token === null) return <>{heading}<p aria-live="polite">{t("loadingInvite")}</p></>;
+  if (done) return <>{heading}<p role="status" className="bg-emerald-50 p-5 text-emerald-900">{notice}</p></>;
   const cls = "mt-1 block min-h-12 w-full border border-border px-3";
-  return (
+  return (<>
+    {heading}
     <form method="post" className="form-panel flex flex-col gap-5 p-6" onSubmit={async (e) => {
       e.preventDefault();
       if (busy) return;
@@ -51,7 +56,10 @@ export function MemberActivationForm({ locale, siteKey, csrfToken }: {
       }
     }}>
       <CsrfInputs token={csrfToken} />
-      <p className="text-sm leading-7">{token ? t("proofHint") : t("recoveryHint")}</p>
+      {token ? <p className="text-sm leading-7">{t("proofHint")}</p> : <>
+        <p className="text-sm leading-7">{t("recoveryHint")}</p>
+        <p className="text-sm leading-7 text-muted">{t("newMemberHint")}</p>
+      </>}
       {token ? <>
         <label>{t("passwordNewLabel")}<input className={cls} name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} /></label>
         <label>{t("confirmPasswordLabel")}<input className={cls} name="confirm" type="password" autoComplete="new-password" required minLength={12} maxLength={128} /></label>
@@ -62,5 +70,5 @@ export function MemberActivationForm({ locale, siteKey, csrfToken }: {
         {busy ? t("processing") : token ? t("signupSubmit") : t("requestProof")}
       </button>
     </form>
-  );
+  </>);
 }

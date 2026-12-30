@@ -98,7 +98,7 @@ export async function checkDB() {
           count(*) filter (where a.invite_hash is not null and a.invite_expires_at<=now())::int as expired,
           count(*) filter (where (a.invite_status not in ('sending','sent','failed','active','suspended','unsent'))
             or (a.invite_hash is null)<>(a.invite_expires_at is null)
-            or (a.invite_hash is not null and (a.suspended_at is not null or a.verified_at is not null))
+            or (a.invite_hash is not null and a.suspended_at is not null)
             or (a.verified_at is null)<>(a.verified_user_id is null))::int as inconsistent_invites,
           count(*) filter (where a.verified_at is not null and
             (a.suspended_at is not null or u.id is null or u.email<>a.email or not u.email_verified or p.user_id is null))::int as inconsistent_access

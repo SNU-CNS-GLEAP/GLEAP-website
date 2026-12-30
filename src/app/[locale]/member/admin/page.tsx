@@ -9,6 +9,7 @@ import { requireMember } from "@/lib/member-auth";
 import { getMemberAccessList } from "@/lib/member-community";
 import { isMemberEmailConfigured } from "@/lib/member-email";
 import { ConfirmSubmitButton } from "@/components/write/ConfirmSubmitButton";
+import { RosterSelect } from "@/components/member/RosterSelect";
 import { MemberPortalHeader } from "@/components/member/MemberPortalHeader";
 
 type Props = { searchParams: Promise<{status?: string}>; params: Promise<{ locale: string }> };
@@ -36,9 +37,7 @@ export default async function MemberAdminPage({ params, searchParams }: Props) {
   const approvedMembers = await getMemberAccessList();
   const status = (await searchParams).status;
   const showStatus = status && ["saved", "sent", "failed", "duplicate", "unavailable", "unsent", "suspended", "protected", "unconfigured"].includes(status);
-  const options = roster.map((person) => (
-    <option key={person.id} value={person.id}>{person.cohort} · {person.name}</option>
-  ));
+  const options = roster.map(({ id, name, cohort, email }) => ({ id, name, cohort, email }));
   const emailConfigured = isMemberEmailConfigured();
   const unassignedCohort = t("unassignedCohort");
   const membersByCohort = new Map<string, typeof approvedMembers>();
@@ -94,11 +93,7 @@ export default async function MemberAdminPage({ params, searchParams }: Props) {
         <h2 className="font-serif text-xl font-normal text-primary-deep">{t("inviteTitle")}</h2>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="col-span-full flex flex-col gap-2 text-sm">{t("rosterLabel")}
-            <select name="rosterId" className="min-h-11 border border-border px-3">
-              <option value="">{t("rosterNone")}</option>{options}
-            </select>
-          </label>
+          <RosterSelect options={options} label={t("rosterLabel")} noneLabel={t("rosterNone")} className="min-h-11 border border-border px-3" />
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             {t("nameLabel")}
             <input
@@ -206,11 +201,7 @@ export default async function MemberAdminPage({ params, searchParams }: Props) {
                             <summary className="cursor-pointer text-primary">{t("editAccess")}</summary>
                             <form className="mt-3 grid gap-3" action={editMemberAccess.bind(null, locale, approved.id)}>
                               <CsrfField />
-                              <label>{t("rosterLabel")}
-                                <select className="block w-full border p-2" name="rosterId" defaultValue={approved.rosterId ?? ""}>
-                                  <option value="">{t("rosterNone")}</option>{options}
-                                </select>
-                              </label>
+                              <RosterSelect options={options} label={t("rosterLabel")} noneLabel={t("rosterNone")} defaultValue={approved.rosterId ?? ""} keepExisting className="block w-full border p-2" />
                               <label>{t("nameLabel")}<input className="block w-full border p-2" name="name" required maxLength={80} defaultValue={approved.registeredName ?? ""} /></label>
                               <label>{t("cohort")}<input className="block w-full border p-2" name="cohort" maxLength={40} defaultValue={approved.cohort ?? approved.registeredCohort ?? ""} /></label>
                               <label>{t("role")}

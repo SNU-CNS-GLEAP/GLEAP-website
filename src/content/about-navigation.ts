@@ -1,4 +1,5 @@
 import type { LocalizedText } from "@/lib/localized-text";
+import { isPublicPageVisible } from "./public-page-visibility";
 
 export type AboutPageKey = "overview" | "dean" | "history" | "schedule";
 
@@ -9,7 +10,7 @@ export type AboutNavigationItem = {
   description: LocalizedText;
 };
 
-export const aboutNavigationItems: AboutNavigationItem[] = [
+const allAboutNavigationItems: AboutNavigationItem[] = [
   {
     id: "overview",
     href: "/about",
@@ -47,6 +48,8 @@ export const aboutNavigationItems: AboutNavigationItem[] = [
     },
   },
 ];
+
+export const aboutNavigationItems = allAboutNavigationItems.filter(({ href }) => isPublicPageVisible(href));
 
 export const deanPageContent = {
   ko: {
@@ -91,8 +94,13 @@ export const historyPageContent = {
       },
       {
         year: "2025",
-        title: "14기 활동 · 싱가포르 해외학술문화탐방",
+        title: "싱가포르 해외학술문화탐방",
         description: "싱가포르국립대학교 학생들과 교류하고, CQT를 비롯한 연구기관을 방문했습니다.",
+      },
+      {
+        year: "2026",
+        title: "독일·스위스 해외학술문화탐방",
+        description: "2026년 1월 12일부터 20일까지 독일과 스위스를 다녀왔습니다.",
       },
       {
         year: "NOW",
@@ -128,8 +136,13 @@ export const historyPageContent = {
       },
       {
         year: "2025",
-        title: "14th cohort · Singapore field study",
+        title: "Singapore field study",
         description: "Members exchanged ideas with students at the National University of Singapore and visited research institutions including CQT.",
+      },
+      {
+        year: "2026",
+        title: "Germany and Switzerland field study",
+        description: "From January 12 to 20, 2026, we visited Germany and Switzerland.",
       },
       {
         year: "NOW",

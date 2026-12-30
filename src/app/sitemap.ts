@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { isPublicPageVisible } from "@/content/public-page-visibility";
 import { activityCategories } from "@/content/activities";
 import { alumniCohorts } from "@/content/members";
 import { routing } from "@/i18n/routing";
@@ -51,7 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...activityCategories.map((category) => `/activities/${category.id}`),
     ...alumniCohorts.map((cohort) => `/members/alumni/${cohort.id}`),
     ...legalDocumentKeys.map((document) => `/legal/${document}`),
-  ];
+  ].filter(isPublicPageVisible);
 
   const pages = paths.flatMap((path) =>
     localizedEntries(path, siteUrl, {

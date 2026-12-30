@@ -74,7 +74,7 @@ export type ActivityNavItem = {
   lang?: string;
 };
 
-export function Nav({ activityItems, settings }: { activityItems: ActivityNavItem[]; settings: SiteSettingsDocument }) {
+export function Nav({ activityItems, alumniHref, settings }: { activityItems: ActivityNavItem[]; alumniHref: string; settings: SiteSettingsDocument }) {
   const locale = useLocale();
   const navigation = settings.navigation[locale === "en" ? "en" : "ko"];
   const pathname = usePathname();
@@ -249,7 +249,7 @@ export function Nav({ activityItems, settings }: { activityItems: ActivityNavIte
         rootLabel: navigation.members,
         items: [
           { href: "/members" as const, label: navigation.membersCurrent },
-          { href: "/members/alumni" as const, label: navigation.membersAlumni },
+          { href: alumniHref, label: navigation.membersAlumni },
         ],
       }
     : openMega === "activities"
@@ -445,6 +445,7 @@ export function Nav({ activityItems, settings }: { activityItems: ActivityNavIte
           isAdminMode={isAdminMode}
           csrfToken={csrfToken}
           activityItems={activityItems}
+          alumniHref={alumniHref}
           navigation={navigation}
         />
       </div>

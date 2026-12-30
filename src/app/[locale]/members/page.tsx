@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MemberRoster } from "@/components/MemberCard";
 import { MembersPageShell } from "@/components/MembersPageShell";
 import { localize } from "@/lib/localized-text";
@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function MembersPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const t = await getTranslations("MembersPage");
   const content = defaultMembersContent;
   const copy = content.copy[locale === "en" ? "en" : "ko"];
   const sortedCohorts = [...content.cohorts].sort((a, b) => a.id - b.id);
@@ -41,8 +42,11 @@ export default async function MembersPage({ params }: Props) {
 
           return (
             <section key={cohort.id} className="flex flex-col gap-6" aria-labelledby={`cohort-${cohort.id}`}>
-              <h2 id={`cohort-${cohort.id}`} className="text-2xl leading-tight font-bold text-primary-deep" lang={label.lang}>{label.text}</h2>
-              <MemberRoster members={cohort.members} locale={locale} />
+              <h2 id={`cohort-${cohort.id}`} className="text-2xl leading-tight font-bold text-primary-deep">
+                <span lang={label.lang}>{label.text}</span>
+                <span className="ml-2 text-sm font-medium text-muted">{t("peopleCount", { count: cohort.members.length })}</span>
+              </h2>
+              <MemberRoster members={cohort.members} locale={locale} cohortId={cohort.id} />
             </section>
           );
         })}

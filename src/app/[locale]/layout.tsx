@@ -5,12 +5,14 @@ import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
+import { ALUMNI_HREF } from "@/content/members";
 import { activityNavigationItems } from "@/content/activities";
 import {
   defaultHomeContent,
   defaultSiteSettings,
 } from "@/content/managed-site";
 import { getSiteUrl, localizedAlternates } from "@/lib/site-metadata";
+import { env } from "@/lib/env";
 import { localize } from "@/lib/localized-text";
 import "../globals.css";
 
@@ -66,6 +68,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       index: true,
       follow: true,
     },
+    // 구글 서치 콘솔 / 네이버 서치어드바이저 소유 확인 태그. 환경변수가 비어 있으면
+    // 아무 태그도 렌더되지 않으므로 로컬·프리뷰에서는 신경 쓸 필요가 없다.
+    verification: {
+      ...(env.googleSiteVerification ? { google: env.googleSiteVerification } : {}),
+      ...(env.naverSiteVerification
+        ? { other: { "naver-site-verification": env.naverSiteVerification } }
+        : {}),
+    },
   };
 }
 
@@ -98,7 +108,7 @@ export default async function RootLayout({
           <a href="#main-content" className="skip-link">
             {t("skipToContent")}
           </a>
-          <Nav activityItems={activityItems} settings={settings} />
+          <Nav activityItems={activityItems} alumniHref={ALUMNI_HREF} settings={settings} />
           <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
             {children}
           </div>

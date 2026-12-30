@@ -10,6 +10,7 @@ export type Member = {
   department: LocalizedText;
   // public/members/ 안의 경로. 파일명은 "{기수id}{실명}.jpg" (예: /members/15문현호.jpg).
   photo?: string;
+  // 평소처럼 "@"로 적으면 된다. 사이트에는 index.ts가 " at " 표기로 바꿔서 내보낸다.
   email?: string;
   links?: SNSLinks
 };
@@ -32,9 +33,16 @@ export const SNSLinksOrder = [
 ] as const;
 
 
-export type Cohort = {
+// cohorts/*.ts 파일이 쓰는 원본 타입. 이름이 전부 들어 있으므로 서버 밖으로 내보내지 말 것.
+export type CohortRecord = {
   id: number;
   label: LocalizedText;
   description: LocalizedText;
   members: Member[];
+  // 이름 공개에 동의하지 않은(또는 아직 확인하지 못한) 멤버들. members와 배타적으로 둘 것.
+  // 화면에는 이름 대신 "GLEAP"과 학과만 나온다. 동의를 받으면 해당 줄을 members로 옮기면 공개된다.
+  hiddenMembers: Member[];
 };
+
+// 페이지와 컴포넌트가 쓰는 공개용 타입. 비공개 멤버는 이름이 가려진 채 members에 합쳐져 있다.
+export type Cohort = Omit<CohortRecord, "hiddenMembers">;

@@ -2,7 +2,7 @@ import {registerHooks} from "node:module";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
-import {memberOrigin, approvedIdentity, cohortNumber, invitationStatus, invitationUrl} from "../src/lib/member-policy.ts";
+import {COHORT_PATTERN, memberOrigin, approvedIdentity, cohortNumber, invitationStatus, invitationUrl} from "../src/lib/member-policy.ts";
 import {migrations, snapshot, verifyHistory, assess} from "../scripts/member-db-state.mjs";
 
 // Next.js의 "@/" 경로를 Node가 읽을 수 있게 바꾼다.
@@ -53,6 +53,10 @@ test("pending, failed, expired, active, and suspended are distinct",()=>{
 test("Korean and English cohorts normalize without a hardcoded year",()=>{
   for(const s of ["17기","17 기","17","17th cohort"])assert.equal(cohortNumber(s),17);
   assert.equal(cohortNumber("2026 봄"),null);
+  // 브라우저는 pattern을 v 플래그로 해석한다. 통과한 값은 서버도 읽을 수 있어야 한다.
+  const pattern=new RegExp(`^(?:${COHORT_PATTERN})$`,"v");
+  for(const s of ["15","15기","15 기"," 7 ","1st","17th cohort","17 Cohort"]){assert.match(s,pattern);assert.ok(cohortNumber(s),s);}
+  for(const s of ["2026 봄","2026","봄","15-1","17 th"])assert.doesNotMatch(s,pattern);
 });
 test("roster links (cohort + name) are unique and not written by hand",async()=>{
   const directory=new URL("../src/content/members/cohorts/",import.meta.url);
@@ -84,7 +88,7 @@ test("saved links win over the roster, which only fills in first-time defaults",
 test("both message catalogs include all statuses",()=>{
   for(const lang of ["ko","en"]){
     const area=JSON.parse(readFileSync(new URL(`../messages/${lang}.json`,import.meta.url),"utf8")).MemberArea;
-    for(const key of ["sending","sent","failed","unsent","expired","unknown","active","unavailable","unconfigured","protected","saved","suspended","duplicate","dismissed"])assert.ok(area["status_"+key]);
+    for(const key of ["sending","sent","failed","unsent","expired","unknown","active","unavailable","unconfigured","protected","saved","suspended","duplicate","dismissed","cohort"])assert.ok(area["status_"+key]);
     for(const key of ["requestProof","activated","invalid","challenge","requested"])assert.ok(area[key]);
   }
 });

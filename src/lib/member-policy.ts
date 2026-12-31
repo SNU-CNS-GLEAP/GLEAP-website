@@ -17,6 +17,9 @@ export function approvedIdentity(
     !record.suspendedAt && (record.role === "member" || record.role === "admin"));
 }
 
+// 기수 입력칸의 pattern 속성. 아래 cohortNumber가 읽을 수 있는 형식만 허용한다.
+export const COHORT_PATTERN = "\\s*[0-9]{1,3}(\\s*기|(st|nd|rd|th)?(\\s*[cC]ohort)?)\\s*";
+
 export function cohortNumber(value?: string | null) {
   return Number(value?.trim().match(/^(\d{1,3})(?:\s*기|(?:st|nd|rd|th)?\s*(?:cohort)?)?$/i)?.[1]) || null;
 }

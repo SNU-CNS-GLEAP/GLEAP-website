@@ -238,10 +238,11 @@ export async function updateMyProfile(locale: string, formData: FormData) {
   await assertCsrfToken(formData);
   const member = await requireMember(locale);
 
-  const name = requiredText(formData, "name", 80);
   const [approval] = await db.select({ cohort: memberAccess.cohort, rosterId: memberAccess.rosterId })
     .from(memberAccess).where(eq(memberAccess.verifiedUserId, member.user.id)).limit(1);
   if (!approval) throw new Error("승인 정보가 없습니다.");
+  const links = profileLinks(formData);
+  const name = requiredText(formData, "name", 80);
   const cohortInput = cohortNumber(String(formData.get("cohort") ?? ""));
   const cohort = approval.cohort || (cohortInput ? `${cohortInput}기` : null);
   const position = String(formData.get("position") ?? "").trim().slice(0, 80);
@@ -273,13 +274,9 @@ export async function updateMyProfile(locale: string, formData: FormData) {
     ...hobbies.map((h) => `취미: ${h}`),
   ].slice(0, 20);
 
-  // 공개 페이지는 cohorts 파일만 보므로 여기서는 요청 표시만 남긴다. 실제 공개는 편집자가 파일을 고칠 때 된다.
   // 요청한 뒤 링크를 바꾸고 그냥 저장하면 요청은 취소된다. 공개할 생각이 없는 링크가 섞이지 않게 하려는 것.
-  const links = profileLinks(formData);
-  const requested = formData.get("intent") === "request" && Boolean(approval.rosterId);
   const previous = await getMemberProfile(member.user.id);
-  const publishLinks = requested ||
-    Boolean(previous?.publishLinks && linkChanges(previous.links, links).length === 0);
+  const publishLinks = Boolean(previous?.publishLinks && linkChanges(previous.links, links).length === 0);
 
   const profile = { name, cohort, bio, interests, links, publishLinks, updatedAt: new Date() };
   // 프로필, 게시판 작성자와 로그인 후 인사말에 같은 이름이 표시되도록 함께 저장한다.
@@ -290,7 +287,25 @@ export async function updateMyProfile(locale: string, formData: FormData) {
   ]);
   await writeActivity(member.user.id, "update", "member_profile", member.user.id);
   revalidatePath("/[locale]/member", "layout");
-  redirect(`/${locale}/member/profile?saved=${requested ? "request" : "profile"}`);
+  redirect(`/${locale}/member/profile?saved=profile`);
+}
+
+/**
+ * 전체 공개 수정 요청. 링크만 저장하고 이름이나 소개 등 다른 칸은 건드리지 않는다.
+ * 저장하지 않은 다른 칸의 입력이 사라지지 않도록 redirect하지 않는다.
+ */
+export async function requestPublicLinks(locale: string, formData: FormData) {
+  await assertCsrfToken(formData);
+  const member = await requireMember(locale);
+  const [approval] = await db.select({ cohort: memberAccess.cohort, rosterId: memberAccess.rosterId })
+    .from(memberAccess).where(eq(memberAccess.verifiedUserId, member.user.id)).limit(1);
+  if (!approval?.rosterId) throw new Error("공개 구성원과 연결된 회원만 요청할 수 있습니다.");
+  const request = { links: profileLinks(formData), publishLinks: true, updatedAt: new Date() };
+  await db.insert(memberProfiles)
+    .values({ ...request, userId: member.user.id, name: member.user.name, cohort: approval.cohort, role: member.role })
+    .onConflictDoUpdate({ target: memberProfiles.userId, set: request });
+  await writeActivity(member.user.id, "request_public_links", "member_profile", member.user.id);
+  revalidatePath("/[locale]/member", "layout");
 }
 
 /** 운영진이 반영하지 않기로 한 공개 수정 요청을 목록에서 뺀다. 회원이 저장한 링크는 그대로 둔다. */
@@ -313,10 +328,17 @@ function finishAdmin(locale: string, status: string): never {
   redirect(`/${locale === "ko" ? "ko" : "en"}/member/admin?status=${status}`);
 }
 
+// 브라우저의 형식 검사를 지나친 값도 오류 화면 대신 안내로 돌려보낸다.
+function checkCohort(locale: string, formData: FormData) {
+  const cohort = String(formData.get("cohort") ?? "").trim();
+  if (cohort && !cohortNumber(cohort)) finishAdmin(locale, "cohort");
+}
+
 // 이미 존재하는 주소의 역할이나 명단 연결을 실수로 덮어쓰지 않는다.
 export async function approveMemberEmail(locale: string, formData: FormData) {
   const admin = await operator(locale, formData);
   const email = approvedEmail(formData);
+  checkCohort(locale, formData);
   const details = assignedProfile(String(formData.get("rosterId") ?? ""), requiredText(formData, "name", 80),
     String(formData.get("cohort") ?? "").trim());
   const role = formData.get("role") === "admin" ? "admin" : "member";
@@ -341,6 +363,7 @@ export async function editMemberAccess(locale: string, id: string, formData: For
   const admin = await operator(locale, formData);
   const [record] = await db.select().from(memberAccess).where(eq(memberAccess.id, id)).limit(1);
   if (!record || record.suspendedAt) finishAdmin(locale, "unavailable");
+  checkCohort(locale, formData);
   const details = assignedProfile(String(formData.get("rosterId") ?? ""), requiredText(formData, "name", 80),
     String(formData.get("cohort") ?? "").trim());
   const role = formData.get("role") === "admin" ? "admin" : "member";

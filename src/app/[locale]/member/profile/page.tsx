@@ -1,6 +1,6 @@
 import { MemberProfileForm } from "@/components/member/MemberProfileForm";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { updateMyProfile } from "../community/actions";
+import { requestPublicLinks, updateMyProfile } from "../community/actions";
 import { requireMember } from "@/lib/member-auth";
 import { getCsrfToken } from "@/lib/csrf";
 import { getMemberProfile } from "@/lib/member-community";
@@ -31,9 +31,9 @@ export default async function MyMemberProfilePage({ params, searchParams }: Prop
         index="02"
       />
 
-      {(saved === "profile" || saved === "request") && (
+      {saved === "profile" && (
         <p role="status" className="border-x border-b border-border bg-emerald-50 p-4 text-sm text-emerald-900">
-          {t(saved === "request" ? "linkRequestSaved" : "profileSaved")}
+          {t("profileSaved")}
         </p>
       )}
 
@@ -49,6 +49,7 @@ export default async function MyMemberProfilePage({ params, searchParams }: Prop
           links: profile?.links ?? {},
         }}
         action={updateMyProfile.bind(null, locale)}
+        requestAction={requestPublicLinks.bind(null, locale)}
         csrfToken={csrfToken}
       />
     </main>

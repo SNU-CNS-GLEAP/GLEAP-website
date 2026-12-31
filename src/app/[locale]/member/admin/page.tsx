@@ -1,5 +1,5 @@
 import { roster } from "@/lib/member-roster";
-import { invitationStatus } from "@/lib/member-policy";
+import { COHORT_PATTERN, invitationStatus } from "@/lib/member-policy";
 import { currentCohorts } from "@/content/members";
 import { dismissLinkRequest, editMemberAccess, restoreMemberAccess, approveMemberEmail, removeMemberAccess, resendMemberInvitation } from "../community/actions";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -39,7 +39,7 @@ export default async function MemberAdminPage({ params, searchParams }: Props) {
     getMemberAccessList(), getLinkRequests(), getTranslations("MemberCard"),
   ]);
   const status = (await searchParams).status;
-  const showStatus = status && ["saved", "sent", "failed", "duplicate", "unavailable", "unsent", "suspended", "protected", "unconfigured", "dismissed"].includes(status);
+  const showStatus = status && ["saved", "sent", "failed", "duplicate", "unavailable", "unsent", "suspended", "protected", "unconfigured", "dismissed", "cohort"].includes(status);
   const options = roster.map(({ id, name, cohort, email }) => ({ id, name, cohort, email }));
   const emailConfigured = isMemberEmailConfigured();
   const unassignedCohort = t("unassignedCohort");
@@ -123,6 +123,8 @@ export default async function MemberAdminPage({ params, searchParams }: Props) {
               name="cohort"
               type="text"
               maxLength={40}
+              pattern={COHORT_PATTERN}
+              title={t("status_cohort")}
               placeholder={t("cohortPlaceholder")}
               defaultValue={String(Math.max(...currentCohorts.map((c) => c.id)))}
               className="min-h-11 border border-border px-3 font-normal focus:border-primary focus:outline-none"
@@ -251,7 +253,7 @@ export default async function MemberAdminPage({ params, searchParams }: Props) {
                               <CsrfField />
                               <RosterSelect options={options} label={t("rosterLabel")} noneLabel={t("rosterNone")} defaultValue={approved.rosterId ?? ""} keepExisting className="block w-full border p-2" />
                               <label>{t("nameLabel")}<input className="block w-full border p-2" name="name" required maxLength={80} defaultValue={approved.registeredName ?? ""} /></label>
-                              <label>{t("cohort")}<input className="block w-full border p-2" name="cohort" maxLength={40} defaultValue={approved.cohort ?? approved.registeredCohort ?? ""} /></label>
+                              <label>{t("cohort")}<input className="block w-full border p-2" name="cohort" maxLength={40} pattern={COHORT_PATTERN} title={t("status_cohort")} defaultValue={approved.cohort ?? approved.registeredCohort ?? ""} /></label>
                               <label>{t("role")}
                                 <select className="block w-full border p-2" name="role" defaultValue={approved.role}>
                                   <option value="member">{t("memberRole")}</option>

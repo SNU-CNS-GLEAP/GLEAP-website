@@ -1,12 +1,14 @@
 "use client";
 
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
+import { unstable_rethrow } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { CsrfInputs } from "@/components/CsrfInputs";
 import { SNSLinksOrder, type SNSLinks } from "@/content/members/types";
 import { normalizeLink } from "@/lib/member-links";
+import { COHORT_PATTERN } from "@/lib/member-policy";
 
 type Props = {
   defaultValues?: {
@@ -21,6 +23,7 @@ type Props = {
     links?: SNSLinks;
   };
   action: (formData: FormData) => Promise<void>;
+  requestAction: (formData: FormData) => Promise<void>;
   csrfToken: string;
 };
 
@@ -75,31 +78,17 @@ const linkPlaceholders: Record<(typeof SNSLinksOrder)[number], string> = {
   instagram: "gleap_snu",
 };
 
-// "프로필 저장"이 먼저 와야 입력칸에서 Enter를 눌렀을 때 공개 요청이 아니라 저장이 된다.
-function SubmitButtons({ canRequest }: { canRequest: boolean }) {
+function SaveButton({ disabled }: { disabled: boolean }) {
   const t = useTranslations("MemberArea");
   const { pending } = useFormStatus();
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <button type="submit" name="intent" value="save" disabled={pending} className="form-button-primary">
-        {pending ? t("saving") : t("saveProfile")}
-      </button>
-      {canRequest && (
-        <button
-          type="submit"
-          name="intent"
-          value="request"
-          disabled={pending}
-          className="min-h-11 border border-primary px-5 text-sm font-semibold text-primary hover:bg-surface disabled:opacity-50"
-        >
-          {t("linkRequest")}
-        </button>
-      )}
-    </div>
+    <button type="submit" disabled={pending || disabled} className="form-button-primary">
+      {pending ? t("saving") : t("saveProfile")}
+    </button>
   );
 }
 
-export function MemberProfileForm({ defaultValues, action, csrfToken }: Props) {
+export function MemberProfileForm({ defaultValues, action, requestAction, csrfToken }: Props) {
   const t = useTranslations("MemberArea");
   const linkLabel = useTranslations("MemberCard");
   const parsed = parseBioAndPosition(defaultValues?.bio);
@@ -118,21 +107,42 @@ export function MemberProfileForm({ defaultValues, action, csrfToken }: Props) {
   const links = defaultValues?.links ?? {};
   const linkCount = SNSLinksOrder.filter((type) => links[type]).length;
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    // 접힌 영역 안의 입력칸에는 브라우저가 안내를 띄우지 못하므로 먼저 펼친다.
+  const [requesting, startRequest] = useTransition();
+  const [requestResult, setRequestResult] = useState<"linkRequestSaved" | "linkRequestFailed" | null>(null);
+
+  // 접힌 영역 안의 입력칸에는 브라우저가 안내를 띄우지 못하므로 먼저 펼친다.
+  function linksAreValid(form: HTMLFormElement) {
     for (const type of SNSLinksOrder) {
-      const input = event.currentTarget.elements.namedItem(`link_${type}`);
+      const input = form.elements.namedItem(`link_${type}`);
       if (input instanceof HTMLInputElement && normalizeLink(type, input.value) === undefined) {
-        event.preventDefault();
         if (linksRef.current) linksRef.current.open = true;
         input.setCustomValidity(t(`linkInvalid_${type}`));
         input.reportValidity();
-        return;
+        return false;
       }
     }
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    const requesting = submitter instanceof HTMLButtonElement && submitter.value === "request";
-    if (!window.confirm(t(requesting ? "linkRequestConfirm" : "profileSaveConfirm"))) event.preventDefault();
+    return true;
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!linksAreValid(event.currentTarget) || !window.confirm(t("profileSaveConfirm"))) event.preventDefault();
+  }
+
+  // 링크만 저장하고 공개를 요청한다. submit 버튼으로 만들면 다른 칸에서 Enter를 눌렀을 때
+  // 공개 요청이 될 수 있어서, 직접 눌렀을 때만 실행되는 일반 버튼으로 둔다.
+  function requestPublic(form: HTMLFormElement | null) {
+    if (!form || !linksAreValid(form) || !window.confirm(t("linkRequestConfirm"))) return;
+    const data = new FormData(form);
+    setRequestResult(null);
+    startRequest(async () => {
+      try {
+        await requestAction(data);
+        setRequestResult("linkRequestSaved");
+      } catch (error) {
+        unstable_rethrow(error);
+        setRequestResult("linkRequestFailed");
+      }
+    });
   }
 
   return (
@@ -167,6 +177,8 @@ export function MemberProfileForm({ defaultValues, action, csrfToken }: Props) {
             value={cohort}
             onChange={(e) => setCohort(e.target.value)}
             maxLength={40}
+            pattern={COHORT_PATTERN}
+            title={t("status_cohort")}
             placeholder={t("profileCohortPlaceholder")}
             className="min-h-12 border border-border bg-white px-4 text-sm focus:border-primary focus:outline-none"
           />
@@ -239,11 +251,11 @@ export function MemberProfileForm({ defaultValues, action, csrfToken }: Props) {
       </div>
 
       {/* 6. 링크. 종류와 순서는 src/content/members/types.ts의 SNSLinksOrder가 정한다. */}
-      <details ref={linksRef} className="border border-border">
+      <details ref={linksRef} className="border border-primary/30 bg-accent-soft">
         <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-foreground">
           {t("linksTitle")} <span className="font-normal text-muted">({linkCount})</span>
         </summary>
-        <div className="flex flex-col gap-4 border-t border-border p-4">
+        <div className="flex flex-col gap-4 border-t border-primary/30 p-4">
           <p className="text-xs leading-5 text-muted">{t("linksHint")}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             {SNSLinksOrder.map((type) => (
@@ -263,14 +275,23 @@ export function MemberProfileForm({ defaultValues, action, csrfToken }: Props) {
               </label>
             ))}
           </div>
+          {defaultValues?.linked && (
+            <div className="flex flex-col gap-3 border-t border-primary/30 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p role="status" className={`text-xs leading-5 ${requestResult ? "font-semibold text-primary" : "text-muted"}`}>
+                {t(requestResult ?? (defaultValues.requestPending ? "linkRequestPending" : "linkRequestHint"))}
+              </p>
+              <button
+                type="button"
+                disabled={requesting}
+                onClick={(event) => requestPublic(event.currentTarget.form)}
+                className="min-h-11 shrink-0 border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-surface disabled:opacity-50"
+              >
+                {requesting ? t("saving") : t("linkRequest")}
+              </button>
+            </div>
+          )}
         </div>
       </details>
-
-      {defaultValues?.linked && (
-        <p className="text-xs leading-5 text-muted">
-          {t(defaultValues.requestPending ? "linkRequestPending" : "linkRequestHint")}
-        </p>
-      )}
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
         <Link
@@ -279,7 +300,7 @@ export function MemberProfileForm({ defaultValues, action, csrfToken }: Props) {
         >
           {t("cancel")}
         </Link>
-        <SubmitButtons canRequest={Boolean(defaultValues?.linked)} />
+        <SaveButton disabled={requesting} />
       </div>
     </form>
   );

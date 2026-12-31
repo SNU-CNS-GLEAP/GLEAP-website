@@ -381,6 +381,20 @@ Neon이 소식 게시물의 유일한 저장소라, 실수로 지우거나 DB �
     빌드가 실패한다(타입 import는 무관)
   - **한계: 레포가 public이라 `cohorts/*.ts`와 git 히스토리에는 이름이 그대로 보인다.**
     이 장치는 웹사이트 노출만 막는다
+- **구성원 페이지는 `cohorts/*.ts`만 읽는다 (2026-12-31 재확인).** DB를 섞지 말 것 — 편집자가 ts 파일만
+  고치면 그대로 보이는 게 원칙이고, DB를 읽는 순간 정적 페이지도 깨진다
+  - 회원이 `/member/profile`에서 링크를 저장하면 회원 전용 명단에만 바로 반영된다. "전체 공개 수정 요청"을
+    누르면 `/member/admin`에 현재 공개된 링크와의 차이, 고칠 파일, 붙여넣을 `links` 줄이 나온다.
+    편집자가 파일을 고쳐 배포하면 두 값이 같아져 요청이 목록에서 저절로 빠진다
+  - 요청을 저장하는 테이블은 따로 없다. 관리자 화면을 열 때 `publish_links`가 참인 회원의 `links`와
+    `cohorts` 파일(`roster_id`로 찾음)을 비교해 다른 것만 보여준다(`member-community.ts`의
+    `getLinkRequests()`). 그래서 회원마다 최신 상태 하나뿐이고 요청 이력은 남지 않는다
+  - 링크는 `member_profiles.links`(jsonb)에 `SNSLinks`와 같은 모양으로 저장한다. 종류를 늘릴 때는
+    `types.ts`의 `SNSLinks`/`SNSLinksOrder`, `public/icons/`, `messages/*.json`(`MemberCard`의 이름,
+    `MemberArea`의 `linkInvalid_*`), `MemberProfileForm.tsx`의 예시 주소를 고친다. DB 변경은 필요 없다
+  - `publish_links`는 "공개 수정 요청 중" 표시다. 예전 `instagram_url`/`github_url` 열은 더 쓰지 않으며,
+    배포가 안정된 뒤 지운다(같은 배포에서 지우면 그 사이 옛 버전이 오류를 낸다). 지우는 마이그레이션에서는
+    `links`가 null인 회원의 값을 먼저 옮길 것
 - **사진 없는 카드 (2026-12-29)**: Alumni 페이지도 사진 칸을 표시한다. `photo`가 없으면
   `PlaceholderPortrait.tsx`의 얼굴 없는 사람 모양이 들어간다. 머리 7종 × 색 5종을 **기수
   번호와 명단 순서로만** 배정한다 — 실제 인물의 특징을 반영하면 이름을 가린 의미가 없어지므로 금지.

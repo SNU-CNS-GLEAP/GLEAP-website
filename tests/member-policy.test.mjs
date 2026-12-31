@@ -1,8 +1,18 @@
+import {registerHooks} from "node:module";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
 import {memberOrigin, approvedIdentity, cohortNumber, invitationStatus, invitationUrl} from "../src/lib/member-policy.ts";
 import {migrations, snapshot, verifyHistory, assess} from "../scripts/member-db-state.mjs";
+
+// Next.js의 "@/" 경로를 Node가 읽을 수 있게 바꾼다.
+registerHooks({resolve:(name,context,next)=>next(name.startsWith("@/")?new URL(`../src/${name.slice(2)}.ts`,import.meta.url).href:name,context)});
+const {normalizeLink, linkChanges, effectiveLinks, linksSnippet} = await import("../src/lib/member-links.ts");
+
+// 테스트가 새 마이그레이션마다 깨지지 않도록 최신 번호와 대기 목록은 journal에서 계산한다.
+const LATEST = migrations.at(-1).idx;
+const after = level => migrations.slice(level + 1).map(m => m.tag);
+const pendingStatus = level => "PENDING_" + after(level).map(tag => tag.slice(0, 4)).join("_");
 
 const user = {id:"local-test",emailVerified:true};
 const active = {role:"member",verifiedUserId:user.id,verifiedAt:new Date(),suspendedAt:null};
@@ -54,10 +64,27 @@ test("roster links (cohort + name) are unique and not written by hand",async()=>
   }
   assert.ok(keys.length>0);assert.equal(new Set(keys).size,keys.length);
 });
+test("profile links are normalized, restricted to web addresses and compared loosely",()=>{
+  assert.equal(normalizeLink("instagram","@gleap_snu"),"https://instagram.com/gleap_snu");
+  assert.equal(normalizeLink("instagram","instagram.com/gleap_snu"),"https://instagram.com/gleap_snu");
+  assert.equal(normalizeLink("github","github.com/gleap"),"https://github.com/gleap");
+  assert.equal(normalizeLink("homepage","  "),null);
+  for(const [type,value] of [["homepage","javascript:alert(1)"],["homepage","data:text/html,x"],["homepage","hello"],["github","https://github.com.evil.example/a"],
+    ["github","https://github.com/"],["linkedin","https://example.com/in/a"],["naverblog","https://naver.com/a"],["homepage","https://a:b@example.com"]])assert.equal(normalizeLink(type,value),undefined,value);
+  assert.deepEqual(linkChanges({github:"https://github.com/a/"},{github:"http://www.github.com/a"}),[]);
+  assert.deepEqual(linkChanges({github:"https://github.com/a"},{homepage:"https://b.example"}).map(c=>[c.type,c.from,c.to]),
+    [["github","https://github.com/a",null],["homepage",null,"https://b.example"]]);
+});
+test("saved links win over the roster, which only fills in first-time defaults",()=>{
+  const roster={linkedin:"https://www.linkedin.com/in/a"};
+  assert.deepEqual(effectiveLinks(null,roster,{instagram:"abc",github:null}),{...roster,instagram:"https://instagram.com/abc"});
+  assert.deepEqual(effectiveLinks({},roster,{instagram:"abc"}),{});
+  assert.equal(linksSnippet({github:"https://github.com/a",linkedin:"https://www.linkedin.com/in/b"}),'links: { linkedin: "https://www.linkedin.com/in/b", github: "https://github.com/a" },');
+});
 test("both message catalogs include all statuses",()=>{
   for(const lang of ["ko","en"]){
     const area=JSON.parse(readFileSync(new URL(`../messages/${lang}.json`,import.meta.url),"utf8")).MemberArea;
-    for(const key of ["sending","sent","failed","unsent","expired","unknown","active","unavailable","unconfigured","protected","saved","suspended","duplicate"])assert.ok(area["status_"+key]);
+    for(const key of ["sending","sent","failed","unsent","expired","unknown","active","unavailable","unconfigured","protected","saved","suspended","duplicate","dismissed"])assert.ok(area["status_"+key]);
     for(const key of ["requestProof","activated","invalid","challenge","requested"])assert.ok(area[key]);
   }
 });
@@ -79,8 +106,8 @@ function fixture(level) {
   return [columns,keys,indices,migrations.slice(0,level+1).map(m=>({hash:m.hash,created_at:m.when}))];
 }
 test("complete ordered migration journal",()=>verifyHistory());
-test("baseline reports pending without executing DDL",()=>assert.equal(assess(...fixture(8)).status,"PENDING_0009"));
-test("migrated snapshot reports ready",()=>assert.equal(assess(...fixture(9)).status,"READY"));
+test("baseline reports pending without executing DDL",()=>assert.equal(assess(...fixture(8)).status,pendingStatus(8)));
+test("migrated snapshot reports ready",()=>assert.equal(assess(...fixture(LATEST)).status,"READY"));
 for(const [name,modify] of [
   ["altered check using the original name",([,keys])=>{keys.find(k=>k.kind==="c").expr="true"}],
   ["additional uniqueness constraint",([,keys])=>keys.push({...keys[0]})],
@@ -92,10 +119,10 @@ for(const [name,modify] of [
   ["missing migration",([,,,log])=>log.shift()],
   ["colleague added migration",([,,,log])=>log.push({hash:"new",created_at:Date.now()+5000})],
   ["partially applied migration",([cols])=>{cols.splice(cols.findIndex(c=>c.col==="invite_hash"),1)}],
-]) test(name+" requires review",()=>{const input=fixture(9);modify(input);assert.equal(assess(...input).status,"REVIEW")});
-test("0007 requires both migration steps",()=>assert.equal(assess(...fixture(7)).status,"PENDING_0008_0009"));
+]) test(name+" requires review",()=>{const input=fixture(LATEST);modify(input);assert.equal(assess(...input).status,"REVIEW")});
+test("0007 requires both migration steps",()=>assert.equal(assess(...fixture(7)).status,pendingStatus(7)));
 test("PostgreSQL rendered checks and defaults match",()=>{
-  const input=fixture(9);
+  const input=fixture(LATEST);
   const [cols,keys]=input;
   keys.find(k=>k.name==="posts_section_check").expr="(section = ANY (ARRAY['notice'::text, 'academic'::text, 'activity'::text]))";
   keys.find(k=>k.name==="member_comments_content_length").expr="((char_length(TRIM(BOTH FROM content)) >= 1) AND (char_length(TRIM(BOTH FROM content)) <= 2000))";
@@ -117,7 +144,7 @@ function withDislikeConstraint(level, overrides = {}) {
 }
 test("a validated UNIQUE on the expected pair is reported separately", () => {
   const report = assess(...withDislikeConstraint(8));
-  assert.equal(report.status, "PENDING_0009");
+  assert.equal(report.status, pendingStatus(8));
   assert.equal(report.schema, 8);
   assert.equal(report.equivalentConstraints.length, 1);
   assert.deepEqual(report.issues, []);
@@ -137,7 +164,7 @@ for (const [label, changes] of [
   assert.ok(report.issues.includes("index member_post_dislikes_post_user_unique"));
   assert.ok(report.issues.includes("constraint count member_post_dislikes"));
   assert.ok(report.dislikes.constraints.length);
-  assert.deepEqual(report.pending, ["0009_member_proof"]);
+  assert.deepEqual(report.pending, after(8));
   assert.deepEqual(report.discrepancies, []);
 });
 test("a redundant constraint is still reported even on the correct columns", () => {
@@ -163,7 +190,7 @@ test("ten rows on schema 8 distinguish old SQL, unknown edits and pending 0009",
   assert.equal(report.differences.filter(d => d.reason === "historical_sql").length, 1);
   assert.equal(report.differences.filter(d => d.reason === "different_sql").length, 2);
   assert.equal(JSON.stringify(report).includes("unexpected database text"), false);
-  assert.deepEqual(report.pending, ["0009_member_proof"]);
+  assert.deepEqual(report.pending, after(8));
   assert.deepEqual(report.discrepancies, [5,7].map(i => migrations[i].tag));
   log.at(-1).hash = "a".repeat(64);
   const unknown = assess(...data);
@@ -186,7 +213,7 @@ test("a matching hash for 0009 without its columns blocks writes", () => {
   const report = assess(...data);
   assert.equal(report.status, "REVIEW");
   assert.equal(report.differences[0].reason, "recorded_ahead_of_schema");
-  assert.deepEqual(report.pending, []);
+  assert.deepEqual(report.pending, after(9));
 });
 test("a partial deployment is not classified as merely pending", () => {
   const data = fixture(9);
@@ -210,19 +237,19 @@ function mergedHistory(level = 8) {
   rows.push({created_at: "1787119765250", hash: "f25f713ecb080db1df6f9e0160a779548e2f3226e39dba26908d589e570d1c56"});
   return data;
 }
-for (const level of [8, 9]) test("reviewed history is preserved at schema " + level, () => {
+for (const level of [8, 9, LATEST]) test("reviewed history is preserved at schema " + level, () => {
   const data = mergedHistory(level);
   const before = structuredClone(data[3]);
   const report = assess(...data);
   assert.deepEqual(data[3], before);
   assert.equal(report.schema, level);
-  assert.equal(report.status, level === 8 ? "PENDING_0009" : "READY");
+  assert.equal(report.status, level === LATEST ? "READY" : pendingStatus(level));
   assert.equal(report.historyRows, level + 2);
   assert.equal(report.compatibleHistory.filter(d => d.reason === "historical_sql").length, 3);
   assert.equal(report.compatibleHistory.filter(d => d.reason === "line_endings").length, 2);
   assert.deepEqual(report.discrepancies, []);
   assert.deepEqual(report.differences, []);
-  assert.deepEqual(report.pending, level === 8 ? ["0009_member_proof"] : []);
+  assert.deepEqual(report.pending, after(level));
 });
 for (const [label, change] of [
   ["matching prefix only", r => { r[5].hash = r[5].hash.slice(0, 12) + "0".repeat(52); }],

@@ -15,6 +15,7 @@ export const roster = cohortRecords.flatMap((cohort) => cohort.members.map((memb
   cohort: cohort.id,
   photo: member.photo ?? null,
   email: member.email ?? null,
+  links: member.links ?? {},
 })));
 export const rosterById = new Map(roster.map((r) => [r.id, r]));
 if (rosterById.size !== roster.length) {

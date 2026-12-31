@@ -1,5 +1,6 @@
 import {
   boolean,
+  jsonb,
   check,
   index,
   pgTable,
@@ -9,6 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { SNSLinks } from "../content/members/types";
 import { sql } from "drizzle-orm";
 
 // 소식(게시판) 게시물. 스키마 방식은 CLAUDE.md "게시물 번역" 절의 결정을 따름:
@@ -144,7 +146,11 @@ export const memberProfiles = pgTable("member_profiles", {
   cohort: text("cohort"),
   bio: text("bio"),
   interests: text("interests").array().notNull().default([]),
+  // 회원이 저장한 링크 전체. cohorts 파일의 links와 모양이 같다. null이면 아직 저장한 적이 없는 것.
+  links: jsonb("links").$type<SNSLinks>(),
+  // "전체 공개 수정 요청 중" 표시. 공개 페이지는 이 값을 읽지 않고, 관리자 화면의 요청 목록에만 쓴다.
   publishLinks: boolean("publish_links").notNull().default(false),
+  // 아래 두 열은 links로 대체됐다. 배포가 안정된 뒤 별도 마이그레이션에서 지운다. 새로 쓰지 말 것.
   instagramUrl: text("instagram_url"),
   githubUrl: text("github_url"),
   role: text("role").notNull().default("member"),

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cohortNumber } from "@/lib/member-policy";
+import { SNSLinksOrder, type SNSLinks } from "@/content/members/types";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 
@@ -12,8 +13,7 @@ type Profile = {
   cohort: string | null;
   bio: string | null;
   interests: string[];
-  instagramUrl: string | null;
-  githubUrl: string | null;
+  links: SNSLinks;
   role: string;
 };
 
@@ -21,22 +21,6 @@ type Props = {
   activeCohorts: number[];
   profiles: Profile[];
 };
-
-function getInstagramLink(
-  idOrUrl?: string | null
-): { url: string; display: string } | null {
-  if (!idOrUrl) return null;
-  const cleanId = idOrUrl
-    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
-    .replace(/^@/, "")
-    .replace(/\/.*$/, "")
-    .trim();
-  if (!cleanId) return null;
-  return {
-    url: `https://instagram.com/${cleanId}`,
-    display: `@${cleanId}`,
-  };
-}
 
 function parseBioAndPosition(rawBio?: string | null): {
   position: string;
@@ -83,6 +67,7 @@ function parseInterestsAndHobbies(rawInterests?: string[] | null): {
 
 export function MemberDirectoryView({ profiles, activeCohorts }: Props) {
   const t = useTranslations("MemberArea");
+  const linkLabel = useTranslations("MemberCard");
   const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
 
   // ESC 키로 모달 닫기
@@ -184,9 +169,10 @@ export function MemberDirectoryView({ profiles, activeCohorts }: Props) {
   const selectedInterestsAndHobbies = selectedProfile
     ? parseInterestsAndHobbies(selectedProfile.interests)
     : { academic: [], hobbies: [] };
-  const selectedInstagram = selectedProfile
-    ? getInstagramLink(selectedProfile.instagramUrl)
-    : null;
+  const selectedLinks = SNSLinksOrder.flatMap((type) => {
+    const href = selectedProfile?.links[type];
+    return href ? [{ type, href }] : [];
+  });
   const selectedPhotoPath = selectedProfile?.photo;
   const isSelectedAdmin = selectedProfile && adminProfiles.includes(selectedProfile);
 
@@ -381,28 +367,19 @@ export function MemberDirectoryView({ profiles, activeCohorts }: Props) {
               )}
 
               {/* SNS 및 외부 링크 */}
-              {(selectedInstagram || selectedProfile.githubUrl) && (
+              {selectedLinks.length > 0 && (
                 <div className="flex flex-wrap items-center gap-3 pt-2">
-                  {selectedInstagram && (
+                  {selectedLinks.map(({ type, href }) => (
                     <a
-                      href={selectedInstagram.url}
+                      key={type}
+                      href={href}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 border border-border bg-white px-4 py-2 text-xs font-semibold text-primary transition hover:bg-surface"
                     >
-                      <span>Instagram ({selectedInstagram.display})</span>
+                      {linkLabel(type)}
                     </a>
-                  )}
-                  {selectedProfile.githubUrl && (
-                    <a
-                      href={selectedProfile.githubUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 border border-border bg-white px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-surface"
-                    >
-                      <span>GitHub</span>
-                    </a>
-                  )}
+                  ))}
                 </div>
               )}
             </div>

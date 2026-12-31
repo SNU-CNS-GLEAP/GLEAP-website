@@ -1,21 +1,24 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { CsrfInputs } from "@/components/CsrfInputs";
+import { SNSLinksOrder, type SNSLinks } from "@/content/members/types";
+import { normalizeLink } from "@/lib/member-links";
 
 type Props = {
   defaultValues?: {
-    publishLinks?: boolean;
+    /** 전체 공개 수정 요청이 아직 반영되지 않은 상태 */
+    requestPending?: boolean;
     linked?: boolean;
     assignedCohort?: string | null;
     name?: string;
     cohort?: string | null;
     bio?: string | null;
     interests?: string[];
-    instagramUrl?: string | null;
-    githubUrl?: string | null;
+    links?: SNSLinks;
   };
   action: (formData: FormData) => Promise<void>;
   csrfToken: string;
@@ -63,8 +66,42 @@ function parseInterestsAndHobbies(rawInterests?: string[] | null): {
   return { academic, hobbies };
 }
 
+const linkPlaceholders: Record<(typeof SNSLinksOrder)[number], string> = {
+  linkedin: "https://www.linkedin.com/in/...",
+  github: "https://github.com/...",
+  homepage: "https://...",
+  tistory: "https://....tistory.com",
+  naverblog: "https://blog.naver.com/...",
+  instagram: "gleap_snu",
+};
+
+// "프로필 저장"이 먼저 와야 입력칸에서 Enter를 눌렀을 때 공개 요청이 아니라 저장이 된다.
+function SubmitButtons({ canRequest }: { canRequest: boolean }) {
+  const t = useTranslations("MemberArea");
+  const { pending } = useFormStatus();
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button type="submit" name="intent" value="save" disabled={pending} className="form-button-primary">
+        {pending ? t("saving") : t("saveProfile")}
+      </button>
+      {canRequest && (
+        <button
+          type="submit"
+          name="intent"
+          value="request"
+          disabled={pending}
+          className="min-h-11 border border-primary px-5 text-sm font-semibold text-primary hover:bg-surface disabled:opacity-50"
+        >
+          {t("linkRequest")}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function MemberProfileForm({ defaultValues, action, csrfToken }: Props) {
   const t = useTranslations("MemberArea");
+  const linkLabel = useTranslations("MemberCard");
   const parsed = parseBioAndPosition(defaultValues?.bio);
   const parsedInterests = parseInterestsAndHobbies(defaultValues?.interests);
 
@@ -77,21 +114,25 @@ export function MemberProfileForm({ defaultValues, action, csrfToken }: Props) {
   );
   const [hobbies, setHobbies] = useState(parsedInterests.hobbies.join(", "));
 
-  // URL 형태나 @가 포함된 경우 아이디만 추출하여 초기값으로 설정
-  const initialInstagramId = (defaultValues?.instagramUrl || "")
-    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
-    .replace(/^@/, "")
-    .replace(/\/.*$/, "");
-  const [instagramId, setInstagramId] = useState(initialInstagramId);
-  const [githubUrl, setGithubUrl] = useState(defaultValues?.githubUrl || "");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const linksRef = useRef<HTMLDetailsElement>(null);
+  const links = defaultValues?.links ?? {};
+  const linkCount = SNSLinksOrder.filter((type) => links[type]).length;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    if (!window.confirm(t("profileSaveConfirm"))) {
-      event.preventDefault();
-      return;
+    // 접힌 영역 안의 입력칸에는 브라우저가 안내를 띄우지 못하므로 먼저 펼친다.
+    for (const type of SNSLinksOrder) {
+      const input = event.currentTarget.elements.namedItem(`link_${type}`);
+      if (input instanceof HTMLInputElement && normalizeLink(type, input.value) === undefined) {
+        event.preventDefault();
+        if (linksRef.current) linksRef.current.open = true;
+        input.setCustomValidity(t(`linkInvalid_${type}`));
+        input.reportValidity();
+        return;
+      }
     }
-    setIsSubmitting(true);
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const requesting = submitter instanceof HTMLButtonElement && submitter.value === "request";
+    if (!window.confirm(t(requesting ? "linkRequestConfirm" : "profileSaveConfirm"))) event.preventDefault();
   }
 
   return (
@@ -197,63 +238,48 @@ export function MemberProfileForm({ defaultValues, action, csrfToken }: Props) {
         />
       </div>
 
-      {/* 6. SNS 링크 */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-semibold text-foreground">
-            {t("instagramOptional")}
-          </label>
-          <div className="relative flex items-center">
-            <span className="absolute left-3.5 text-sm font-medium text-muted">
-              @
-            </span>
-            <input
-              name="instagramUrl"
-              value={instagramId}
-              onChange={(e) => setInstagramId(e.target.value)}
-              maxLength={30}
-              placeholder="gleap_snu"
-              className="min-h-12 w-full border border-border bg-white pl-8 pr-4 text-sm focus:border-primary focus:outline-none"
-            />
+      {/* 6. 링크. 종류와 순서는 src/content/members/types.ts의 SNSLinksOrder가 정한다. */}
+      <details ref={linksRef} className="border border-border">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-foreground">
+          {t("linksTitle")} <span className="font-normal text-muted">({linkCount})</span>
+        </summary>
+        <div className="flex flex-col gap-4 border-t border-border p-4">
+          <p className="text-xs leading-5 text-muted">{t("linksHint")}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {SNSLinksOrder.map((type) => (
+              <label key={type} className="flex flex-col gap-1.5 text-sm font-semibold text-foreground">
+                {linkLabel(type)}
+                <input
+                  name={`link_${type}`}
+                  type="text"
+                  inputMode="url"
+                  autoComplete="off"
+                  maxLength={500}
+                  defaultValue={links[type] ?? ""}
+                  placeholder={linkPlaceholders[type]}
+                  onChange={(event) => event.currentTarget.setCustomValidity("")}
+                  className="min-h-12 border border-border bg-white px-4 text-sm font-normal focus:border-primary focus:outline-none"
+                />
+              </label>
+            ))}
           </div>
         </div>
-
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-semibold text-foreground">
-            {t("githubOptional")}
-          </label>
-          <input
-            name="githubUrl"
-            type="url"
-            value={githubUrl}
-            onChange={(e) => setGithubUrl(e.target.value)}
-            placeholder="https://github.com/..."
-            className="min-h-12 border border-border bg-white px-4 text-sm focus:border-primary focus:outline-none"
-          />
-        </div>
-      </div>
+      </details>
 
       {defaultValues?.linked && (
-        <label className="flex gap-3 text-sm">
-          <input type="checkbox" name="publishLinks" defaultChecked={defaultValues.publishLinks} />
-          {t("publishLinks")}
-        </label>
+        <p className="text-xs leading-5 text-muted">
+          {t(defaultValues.requestPending ? "linkRequestPending" : "linkRequestHint")}
+        </p>
       )}
 
-      <div className="flex items-center justify-between border-t border-border pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
         <Link
           href="/member"
           className="text-sm font-medium text-muted hover:underline"
         >
           {t("cancel")}
         </Link>
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="form-button-primary"
-        >
-          {isSubmitting ? t("saving") : t("saveProfile")}
-        </button>
+        <SubmitButtons canRequest={Boolean(defaultValues?.linked)} />
       </div>
     </form>
   );

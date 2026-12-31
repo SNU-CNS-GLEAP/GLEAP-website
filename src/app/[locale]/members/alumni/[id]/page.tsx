@@ -1,4 +1,3 @@
-import { withPublicLinks } from "@/lib/public-roster";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -34,8 +33,7 @@ export default async function AlumniCohortPage({ params }: Props) {
   const { locale, id } = await params;
   setRequestLocale(locale);
 
-  const cohorts = await withPublicLinks(alumniCohorts);
-  const cohort = cohorts.find((c) => c.id === Number(id));
+  const cohort = alumniCohorts.find((c) => c.id === Number(id));
   if (!cohort) {
     notFound();
   }
@@ -46,7 +44,7 @@ export default async function AlumniCohortPage({ params }: Props) {
     <MembersPageShell locale={locale} title={t("title")} current="alumni">
       <p className="mb-6 max-w-2xl text-base leading-7 text-muted">{t("lede")}</p>
       <AlumniCohortBrowser
-        cohorts={cohorts}
+        cohorts={alumniCohorts}
         locale={locale}
         selectedId={cohort.id}
         selectLabel={t("selectCohort")}

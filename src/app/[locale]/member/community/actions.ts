@@ -8,6 +8,9 @@ import { assertCsrfToken } from "@/lib/csrf";
 import { requireMember } from "@/lib/member-auth";
 import { issueInvitation } from "@/lib/member-invitations";
 import { assignedProfile } from "@/lib/member-roster";
+import { SNSLinksOrder, type SNSLinks } from "@/content/members/types";
+import { getMemberProfile } from "@/lib/member-community";
+import { linkChanges, normalizeLink } from "@/lib/member-links";
 import { cohortNumber } from "@/lib/member-policy";
 import {
   authUsers,
@@ -38,30 +41,15 @@ function approvedEmail(formData: FormData) {
   return email;
 }
 
-// 인스타그램 아이디 정제 (URL이나 @ 기호가 들어와도 순수 아이디만 저장)
-function cleanInstagramUsername(value: unknown): string | null {
-  const raw = String(value ?? "").trim();
-  if (!raw) return null;
-  const cleaned = raw
-    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
-    .replace(/^@/, "")
-    .replace(/\/.*$/, "")
-    .trim();
-  return /^[a-z0-9._]{1,30}$/i.test(cleaned) ? cleaned : null;
-}
-
-// 프로필 링크에는 웹 주소만 저장해 잘못된 프로토콜 입력을 막는다.
-function optionalUrl(formData: FormData, key: string) {
-  const value = String(formData.get(key) ?? "").trim();
-  if (!value) return null;
-
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && ["github.com", "www.github.com"].includes(url.hostname) &&
-      !url.username && !url.password && !url.port ? url.toString() : null;
-  } catch {
-    return null;
+// 잘못된 주소는 브라우저에서 먼저 안내한다. 여기서는 그 검사를 우회한 요청을 막는다.
+function profileLinks(formData: FormData): SNSLinks {
+  const links: SNSLinks = {};
+  for (const type of SNSLinksOrder) {
+    const value = normalizeLink(type, String(formData.get(`link_${type}`) ?? ""));
+    if (value === undefined) throw new Error("링크 주소를 다시 확인해 주세요.");
+    if (value) links[type] = value;
   }
+  return links;
 }
 
 // 활동 로그는 운영·문제 확인용 기록이다. 일반 회원 목록이나 게시글 화면에는 노출하지 않는다.
@@ -254,9 +242,8 @@ export async function updateMyProfile(locale: string, formData: FormData) {
   const [approval] = await db.select({ cohort: memberAccess.cohort, rosterId: memberAccess.rosterId })
     .from(memberAccess).where(eq(memberAccess.verifiedUserId, member.user.id)).limit(1);
   if (!approval) throw new Error("승인 정보가 없습니다.");
-  const requested = cohortNumber(String(formData.get("cohort") ?? ""));
-  const cohort = approval.cohort || (requested ? `${requested}기` : null);
-  const publishLinks = Boolean(approval.rosterId && formData.get("publishLinks") === "on");
+  const cohortInput = cohortNumber(String(formData.get("cohort") ?? ""));
+  const cohort = approval.cohort || (cohortInput ? `${cohortInput}기` : null);
   const position = String(formData.get("position") ?? "").trim().slice(0, 80);
   const bioText = String(formData.get("bio") ?? "").trim().slice(0, 500);
 
@@ -286,10 +273,15 @@ export async function updateMyProfile(locale: string, formData: FormData) {
     ...hobbies.map((h) => `취미: ${h}`),
   ].slice(0, 20);
 
-  const instagramUrl = cleanInstagramUsername(formData.get("instagramUrl"));
-  const githubUrl = optionalUrl(formData, "githubUrl");
+  // 공개 페이지는 cohorts 파일만 보므로 여기서는 요청 표시만 남긴다. 실제 공개는 편집자가 파일을 고칠 때 된다.
+  // 요청한 뒤 링크를 바꾸고 그냥 저장하면 요청은 취소된다. 공개할 생각이 없는 링크가 섞이지 않게 하려는 것.
+  const links = profileLinks(formData);
+  const requested = formData.get("intent") === "request" && Boolean(approval.rosterId);
+  const previous = await getMemberProfile(member.user.id);
+  const publishLinks = requested ||
+    Boolean(previous?.publishLinks && linkChanges(previous.links, links).length === 0);
 
-  const profile = { name, cohort, bio, interests, instagramUrl, githubUrl, publishLinks, updatedAt: new Date() };
+  const profile = { name, cohort, bio, interests, links, publishLinks, updatedAt: new Date() };
   // 프로필, 게시판 작성자와 로그인 후 인사말에 같은 이름이 표시되도록 함께 저장한다.
   await db.batch([
     db.insert(memberProfiles).values({ ...profile, userId: member.user.id, role: member.role })
@@ -298,10 +290,15 @@ export async function updateMyProfile(locale: string, formData: FormData) {
   ]);
   await writeActivity(member.user.id, "update", "member_profile", member.user.id);
   revalidatePath("/[locale]/member", "layout");
-  revalidatePath("/[locale]/members", "page");
-  revalidatePath("/[locale]/members/alumni", "page");
-  revalidatePath("/[locale]/members/alumni/[id]", "page");
-  redirect(`/${locale}/member/profile`);
+  redirect(`/${locale}/member/profile?saved=${requested ? "request" : "profile"}`);
+}
+
+/** 운영진이 반영하지 않기로 한 공개 수정 요청을 목록에서 뺀다. 회원이 저장한 링크는 그대로 둔다. */
+export async function dismissLinkRequest(locale: string, userId: string, formData: FormData) {
+  const admin = await operator(locale, formData);
+  await db.update(memberProfiles).set({ publishLinks: false }).where(eq(memberProfiles.userId, userId));
+  await writeActivity(admin.id, "dismiss_link_request", "member_profile", userId);
+  finishAdmin(locale, "dismissed");
 }
 
 async function operator(locale: string, formData: FormData) {

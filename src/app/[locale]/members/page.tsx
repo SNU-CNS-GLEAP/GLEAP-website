@@ -1,4 +1,3 @@
-import { withPublicLinks } from "@/lib/public-roster";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MemberRoster } from "@/components/MemberCard";
@@ -29,7 +28,7 @@ export default async function MembersPage({ params }: Props) {
   const t = await getTranslations("MembersPage");
   const content = defaultMembersContent;
   const copy = content.copy[locale === "en" ? "en" : "ko"];
-  const sortedCohorts = (await withPublicLinks(content.cohorts)).sort((a, b) => a.id - b.id);
+  const sortedCohorts = [...content.cohorts].sort((a, b) => a.id - b.id);
   const latestCohortId = Math.max(...sortedCohorts.map((cohort) => cohort.id));
   const currentCohorts = sortedCohorts.filter(
     (cohort) => cohort.id > latestCohortId - content.currentCohortCount,

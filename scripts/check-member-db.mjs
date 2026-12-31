@@ -90,7 +90,7 @@ export async function checkDB() {
       state.summary=stats;
       if (stats.bad_roles || stats.non_normalized || stats.non_normalized_users || stats.credential_mismatch ||
           stats.duplicate_dislike_groups || stats.orphan_dislikes || !stats.admins) state.status="REVIEW";
-      if(state.columnSchema===9){
+      if(state.columnSchema>=9){
         const [[counts]]=await sql.transaction([sql`select
           count(*) filter (where a.suspended_at is not null)::int as suspended,
           count(*) filter (where a.verified_at is null and a.suspended_at is null)::int as pending,

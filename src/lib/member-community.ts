@@ -1,6 +1,7 @@
 import "server-only";
 
 import { and, desc, eq, isNull, isNotNull, sql } from "drizzle-orm";
+import { effectiveLinks, linkChanges } from "@/lib/member-links";
 import { rosterById } from "@/lib/member-roster";
 import { db } from "@/lib/db";
 import {
@@ -99,6 +100,7 @@ export async function getMemberProfile(userId: string) {
       cohort: memberProfiles.cohort,
       bio: memberProfiles.bio,
       interests: memberProfiles.interests,
+      links: memberProfiles.links,
       instagramUrl: memberProfiles.instagramUrl,
       githubUrl: memberProfiles.githubUrl,
       role: memberProfiles.role,
@@ -112,7 +114,25 @@ export async function getMemberProfile(userId: string) {
     .where(eq(memberProfiles.userId, userId))
     .limit(1);
 
-  return profile ?? null;
+  if (!profile) return null;
+  const { instagramUrl, githubUrl, ...rest } = profile;
+  const publicLinks = profile.rosterId ? rosterById.get(profile.rosterId)?.links : undefined;
+  return { ...rest, links: effectiveLinks(profile.links, publicLinks, { instagram: instagramUrl, github: githubUrl }) };
+}
+
+/** 관리자 화면의 "전체 공개 수정 요청" 목록. 명단 파일이 요청과 같아지면 저절로 빠진다. */
+export async function getLinkRequests() {
+  const rows = await db.select({
+    userId: memberProfiles.userId, name: memberProfiles.name, email: memberAccess.email,
+    links: memberProfiles.links, rosterId: memberAccess.rosterId,
+  }).from(memberProfiles)
+    .innerJoin(memberAccess, eq(memberAccess.verifiedUserId, memberProfiles.userId))
+    .where(and(eq(memberProfiles.publishLinks, true), isNull(memberAccess.suspendedAt)))
+    .orderBy(memberProfiles.updatedAt);
+  return rows.map(({ links, rosterId, ...row }) => {
+    const person = rosterId ? rosterById.get(rosterId) : undefined;
+    return { ...row, person: person ?? null, links: links ?? {}, changes: linkChanges(person?.links ?? {}, links ?? {}) };
+  }).filter((row) => row.changes.length > 0);
 }
 
 // 회원 목록 페이지용 조회다. 공개 사이트의 Members 페이지 데이터와는 분리되어 있다.
@@ -124,6 +144,7 @@ export async function getMemberProfiles() {
       cohort: memberProfiles.cohort,
       bio: memberProfiles.bio,
       interests: memberProfiles.interests,
+      links: memberProfiles.links,
       instagramUrl: memberProfiles.instagramUrl,
       githubUrl: memberProfiles.githubUrl,
       role: memberAccess.role,
@@ -133,9 +154,13 @@ export async function getMemberProfiles() {
     .innerJoin(memberAccess, eq(memberAccess.verifiedUserId, memberProfiles.userId))
     .where(and(isNull(memberAccess.suspendedAt), isNotNull(memberAccess.verifiedAt)))
     .orderBy(desc(memberProfiles.cohort), memberProfiles.name);
-  return profiles.map(({rosterId, ...profile}) => ({
-    ...profile, photo: rosterId ? rosterById.get(rosterId)?.photo ?? null : null,
-  }));
+  return profiles.map(({ rosterId, instagramUrl, githubUrl, ...profile }) => {
+    const person = rosterId ? rosterById.get(rosterId) : undefined;
+    return {
+      ...profile, photo: person?.photo ?? null,
+      links: effectiveLinks(profile.links, person?.links, { instagram: instagramUrl, github: githubUrl }),
+    };
+  });
 }
 
 /** 운영진 화면에서 쓰는 승인 이메일 목록 (가입 완료 여부, 등록 이름 및 기수 연동). */

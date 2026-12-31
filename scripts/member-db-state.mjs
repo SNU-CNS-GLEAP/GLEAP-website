@@ -152,7 +152,7 @@ function historyReport(rows, columnSchema, schema) {
   const discrepancies = [];
   const compatibleHistory = [];
   const pending = [];
-  const allowReviewed = schema === 8 || schema === 9;
+  const allowReviewed = schema >= 8;
   let unknownHistory = 0;
   for (const m of migrations) {
     const sameTime = rows.filter(h => timestampOf(h) === m.when);
@@ -210,7 +210,9 @@ function describeDislikes(keys, indices) {
 }
 
 export function assess(columns, keys, indices, history) {
-  const versions = [9, 8, 7].map(level => ({
+  // 새 마이그레이션이 생겨도 이 파일을 고칠 필요가 없도록 최신 번호는 journal에서 읽는다.
+  const latest = migrations.at(-1).idx;
+  const versions = Array.from({ length: latest - 6 }, (_, i) => latest - i).map(level => ({
     level, ...diffSchema(snapshot(level), columns, keys, indices),
   }));
   const columnSchema = versions.find(v => v.columnsMatch)?.level ?? null;
@@ -222,8 +224,8 @@ export function assess(columns, keys, indices, history) {
   const matches = schema !== null && journal.differences.length === 0 &&
     journal.discrepancies.length === 0 && history.length === schema + 1 + extraRows &&
     journal.pending.length === migrations.length - schema - 1;
-  const status = !matches ? "REVIEW" : schema === 9 ? "READY"
-    : schema === 8 ? "PENDING_0009" : "PENDING_0008_0009";
+  const status = !matches ? "REVIEW" : schema === latest ? "READY"
+    : "PENDING_" + migrations.slice(schema + 1).map(m => m.tag.slice(0, 4)).join("_");
   const actual = new Set(columns.map(c => c.tbl + "." + c.col));
   const previous = new Set(snapshot(8).flatMap(t => Object.keys(t.columns).map(col => t.name + "." + col)));
   const additions = snapshot(9).flatMap(t => Object.keys(t.columns).map(col => t.name + "." + col))

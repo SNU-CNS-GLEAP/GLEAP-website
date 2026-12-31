@@ -6,7 +6,7 @@ import { SNSLinksOrder, type SNSLinks } from "@/content/members/types";
 
 type SNSType = (typeof SNSLinksOrder)[number];
 
-const contactClass = "inline-flex h-10 w-8 shrink-0 items-center justify-center rounded text-[#6B7488] transition-colors hover:text-primary-deep focus-visible:text-primary-deep focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-deep";
+const contactClass = "inline-flex size-8 shrink-0 items-center justify-center rounded text-[#6B7488] transition-colors hover:text-primary-deep focus-visible:text-primary-deep focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-deep";
 
 const emailTransition = "transition-all duration-300 ease-out motion-reduce:transition-none";
 const envelopeClass = "col-start-1 row-start-1 size-[18px] transition-opacity duration-300 motion-reduce:transition-none";
@@ -64,10 +64,10 @@ export function MemberContactLinks({ name, email, links, children }: { name: str
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-3 lg:gap-4">
         {children}
-        {/* 간격은 아이콘마다 같은 크기의 칸(w-8)이 만든다. 좁은 카드에서는 한 줄에 두 개씩 놓인다.
+        {/* 간격은 아이콘마다 같은 크기의 정사각형 칸(size-8)이 만들어 좌우와 상하가 같다. 한 줄에 휴대폰 폭에서는 두 개, 중간 폭에서는 네 개까지 놓인다.
             -mr은 마지막 칸의 오른쪽 여백만큼 당겨 카드 끝선에 맞춘다. */}
         {(contacts.length > 0 || email) && (
-          <div className="-mr-[7px] flex max-w-16 shrink-0 flex-wrap justify-end @min-[26rem]:max-w-none">
+          <div className="-mr-[7px] flex max-w-16 shrink-0 flex-wrap justify-end @min-[22rem]:max-w-32 @min-[26rem]:max-w-none">
             {contacts.map(({ type, href }) => (
               <a
                 key={type}

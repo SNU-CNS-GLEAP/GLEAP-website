@@ -154,11 +154,11 @@ export function MemberDirectoryView({ profiles, activeCohorts }: Props) {
               {profile.name}
             </span>
             {isOfficialAdmin ? (
-              <span className="shrink-0 whitespace-nowrap border border-[#b49347] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#826a31]">
+              <span className="shrink-0 whitespace-nowrap border border-accent px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
                 {t("official")}
               </span>
             ) : profile.role === "admin" ? (
-              <span className="shrink-0 whitespace-nowrap border border-[#b49347] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#826a31]">
+              <span className="shrink-0 whitespace-nowrap border border-accent px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
                 {t("admin")}
               </span>
             ) : null}
@@ -197,7 +197,7 @@ export function MemberDirectoryView({ profiles, activeCohorts }: Props) {
         {adminProfiles.length > 0 && (
           <section className="flex flex-col gap-4">
             <div className="flex items-center gap-3 border-b border-border pb-3">
-              <span className="font-serif text-xl text-[#b49347]">I</span>
+              <span className="font-serif text-xl text-accent">I</span>
               <h2 className="font-serif text-xl text-primary-deep">{t("adminGroup")}</h2>
               <span className="ml-auto text-xs font-semibold text-muted">
                 {adminProfiles.length}
@@ -298,11 +298,11 @@ export function MemberDirectoryView({ profiles, activeCohorts }: Props) {
                     {selectedProfile.name}
                   </h3>
                   {isSelectedAdmin ? (
-                    <span className="shrink-0 border border-[#b49347] px-2.5 py-0.5 text-xs font-semibold text-[#826a31]">
+                    <span className="shrink-0 border border-accent px-2.5 py-0.5 text-xs font-semibold text-primary">
                       {t("officialAccount")}
                     </span>
                   ) : selectedProfile.role === "admin" ? (
-                    <span className="shrink-0 border border-[#b49347] px-2.5 py-0.5 text-xs font-semibold text-[#826a31]">
+                    <span className="shrink-0 border border-accent px-2.5 py-0.5 text-xs font-semibold text-primary">
                       {t("admin")}
                     </span>
                   ) : null}

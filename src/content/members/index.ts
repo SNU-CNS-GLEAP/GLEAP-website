@@ -1,4 +1,7 @@
-import type { Cohort } from "./types";
+// 비공개 멤버의 이름까지 들어 있는 모듈이라, 클라이언트 컴포넌트가 (타입이 아닌) 값을
+// import하면 이름이 브라우저 JS에 실려 나간다. server-only가 그 경우 빌드를 실패시킨다.
+import "server-only";
+import type { Cohort, CohortRecord, Member } from "./types";
 
 export type { Member, Cohort } from "./types";
 
@@ -33,7 +36,9 @@ import { cohort as cohort14 } from "./cohorts/14";
 import { cohort as cohort15 } from "./cohorts/15";
 // TODO 여기 추가!!!
 
-export const cohorts: Cohort[] = [
+// 비공개 멤버의 이름이 포함된 원본. 서버 내부 로직(회원 가입 시 기수 자동 연동)에서만 쓰고,
+// 페이지나 컴포넌트에는 절대 넘기지 말 것 — 화면용은 아래 cohorts를 쓴다.
+export const cohortRecords: CohortRecord[] = [
   cohort01,
   cohort02,
   cohort03,
@@ -51,6 +56,31 @@ export const cohorts: Cohort[] = [
   cohort15,
   // TODO 여기 추가!!!
 ];
+
+// 비공개 멤버의 이름 자리에 대신 들어가는 표시. 바꾸려면 여기만 고치면 된다.
+const HIDDEN_NAME = "GLEAP";
+
+// 학과만 남긴다. 직책·사진·연락처는 누구인지 특정할 수 있으므로 넘기지 않는다.
+function maskMember({ department }: Member): Member {
+  return {
+    surname: { ko: HIDDEN_NAME, en: HIDDEN_NAME },
+    givenName: { ko: "", en: "" },
+    department,
+  };
+}
+
+// 스팸 수집 봇이 읽지 못하게 "@" 주소를 " at " 표기로 바꾼다. 화면에서만 바꾸면 페이지
+// 소스에 원래 주소가 남으므로 여기서 바꾼다.
+function obfuscateEmail(member: Member): Member {
+  return member.email ? { ...member, email: member.email.replace("@", " at ") } : member;
+}
+
+// 화면용 명단. 클라이언트 컴포넌트의 prop은 화면에 안 그려도 HTML에 그대로 실리므로,
+// 비공개 멤버의 이름은 렌더링 단계가 아니라 여기서 미리 제거한다.
+export const cohorts: Cohort[] = cohortRecords.map(({ hiddenMembers, ...cohort }) => ({
+  ...cohort,
+  members: [...cohort.members.map(obfuscateEmail), ...hiddenMembers.map(maskMember)],
+}));
 
 // [Alumni 기준 상수] 매년 최신 2개 기수(현재 활동 중인 junior/senior)만 "구성원", 나머지는 Alumni.
 const CURRENT_COHORT_COUNT = 2;
@@ -81,5 +111,8 @@ export const currentCohorts = sortedDescriptedCohorts.filter((c) => c.id > lates
 // "Alumni" 페이지(최신 2개 기수를 제외한 나머지 전부)에 쓰임.
 export const alumniCohorts = sortedDescriptedCohorts.filter((c) => c.id <= latestCohortId - CURRENT_COHORT_COUNT);
 
-// Alumni 드롭다운 기본 선택값 — "최신 -2기" (지금은 15 - 2 = 13기).
+// 가장 최근 alumni 기수 — "최신 -2기" (지금은 15 - 2 = 13기).
 export const DEFAULT_ALUMNI_COHORT_ID = latestCohortId - CURRENT_COHORT_COUNT;
+
+// 메뉴의 "Alumni"가 가리키는 주소. 새 기수가 추가되면 자동으로 다음 기수를 가리킨다.
+export const ALUMNI_HREF = `/members/alumni/${DEFAULT_ALUMNI_COHORT_ID}`;

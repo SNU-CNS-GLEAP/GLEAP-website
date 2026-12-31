@@ -1,9 +1,10 @@
-import type { Cohort } from "../types";
+import type { CohortRecord } from "../types";
 
-export const cohort: Cohort = {
+export const cohort: CohortRecord = {
   id: 14,
   label: { ko: "14기", en: "14th" },
   description: { ko: "GLEAP 14기 회원 명단입니다.", en: "Roster of GLEAP's 14th generation members." },
+  hiddenMembers: [],
   members: [
     {
       rosterId: "gleap-14-001",
@@ -24,7 +25,9 @@ export const cohort: Cohort = {
       role: { ko: "부회장", en: "Vice President" },
       department: { ko: "생명과학부", en: "Dept of Biological Sciences" },
       photo: "/members/14원동현.jpg",
+      email: "dhwon07@snu.ac.kr",
       links: {
+        linkedin: "https://www.linkedin.com/in/andrewdonghyunwon",
         github: "https://github.com/llZer0ll"
       },
     },
@@ -36,7 +39,7 @@ export const cohort: Cohort = {
       department: { ko: "물리천문학부", en: "Dept of Physics and Astronomy" },
       photo: "/members/14김희주.jpg",
       links: {
-        linkedin: "https://www.linkedin.com/in/huiju-kim-084ba93aa?utm_source=share_via&utm_content=profile"
+        linkedin: "https://www.linkedin.com/in/huiju-kim-084ba93aa"
       },
       email: "clover5091@snu.ac.kr"
     },
@@ -80,6 +83,7 @@ export const cohort: Cohort = {
       role: { ko: "학술팀장", en: "Academic Team Leader" },
       department: { ko: "생명과학부", en: "Dept of Biological Sciences" },
       photo: "/members/14민현기.jpg",
+      email: "hkmin0613@snu.ac.kr",
     },
     {
       rosterId: "gleap-14-008",
@@ -88,6 +92,7 @@ export const cohort: Cohort = {
       role: { ko: "교류팀장", en: "Exchange Team Leader" },
       department: { ko: "수리과학부", en: "Dept of Mathematical Sciences" },
       photo: "/members/14신재훈.jpg",
+      email: "jaehoon651@snu.ac.kr",
     },
     {
       rosterId: "gleap-14-009",
@@ -108,7 +113,7 @@ export const cohort: Cohort = {
       links: {
         linkedin: "https://www.linkedin.com/in/seokhunoh/"
       },
-      email: "dhtjrgns1@gmail.com"
+      email: "dhtjrgns1@snu.ac.kr"
 
     },
   ],

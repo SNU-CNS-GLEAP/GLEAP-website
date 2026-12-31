@@ -6,15 +6,47 @@ import styles from "@/app/[locale]/page.module.css";
 const clamp = (minimum: number, value: number, maximum: number) =>
   Math.min(maximum, Math.max(minimum, value));
 
-export function HomeMotion() {
+export function HomeMotion({ pageSelector = "[data-home-page]", showProgress = true }: { pageSelector?: string; showProgress?: boolean } = {}) {
   useEffect(() => {
     const root = document.documentElement;
-    const page = document.querySelector<HTMLElement>("[data-home-page]");
+    const page = document.querySelector<HTMLElement>(pageSelector);
+    let scrollFrame = 0;
+
+    const updateScrollEffects = () => {
+      scrollFrame = 0;
+      if (showProgress) {
+        const scrollableHeight = Math.max(root.scrollHeight - root.clientHeight, 1);
+        const progress = clamp(0, window.scrollY / scrollableHeight, 1);
+        page?.style.setProperty("--page-progress", progress.toString());
+      }
+      root.dataset.pageScrolled = window.scrollY > 18 ? "true" : "false";
+    };
+
+    const scheduleScrollEffects = () => {
+      if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScrollEffects);
+    };
+
+    window.addEventListener("scroll", scheduleScrollEffects, { passive: true });
+    window.addEventListener("resize", scheduleScrollEffects);
+    updateScrollEffects();
+
+    return () => {
+      window.removeEventListener("scroll", scheduleScrollEffects);
+      window.removeEventListener("resize", scheduleScrollEffects);
+      if (scrollFrame) cancelAnimationFrame(scrollFrame);
+      delete root.dataset.pageScrolled;
+    };
+  }, [pageSelector, showProgress]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const page = document.querySelector<HTMLElement>(pageSelector);
+    const scope = page ?? document;
     const revealTargets = Array.from(
-      document.querySelectorAll<HTMLElement>("[data-reveal]"),
+      scope.querySelectorAll<HTMLElement>("[data-reveal]"),
     );
     const counters = Array.from(
-      document.querySelectorAll<HTMLElement>("[data-count-to]"),
+      scope.querySelectorAll<HTMLElement>("[data-count-to]"),
     );
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -95,39 +127,12 @@ export function HomeMotion() {
 
     counters.forEach((counter) => countObserver.observe(counter));
 
-    let scrollFrame = 0;
-
-    const updateScrollEffects = () => {
-      scrollFrame = 0;
-      const documentHeight = Math.max(
-        document.documentElement.scrollHeight - window.innerHeight,
-        1,
-      );
-      const progress = clamp(0, window.scrollY / documentHeight, 1);
-      page?.style.setProperty("--page-progress", progress.toString());
-      root.dataset.pageScrolled = window.scrollY > 18 ? "true" : "false";
-
-    };
-
-    const scheduleScrollEffects = () => {
-      if (scrollFrame) return;
-      scrollFrame = requestAnimationFrame(updateScrollEffects);
-    };
-
-    window.addEventListener("scroll", scheduleScrollEffects, { passive: true });
-    window.addEventListener("resize", scheduleScrollEffects);
-    updateScrollEffects();
-
     return () => {
       revealObserver.disconnect();
       countObserver.disconnect();
-      window.removeEventListener("scroll", scheduleScrollEffects);
-      window.removeEventListener("resize", scheduleScrollEffects);
-      if (scrollFrame) cancelAnimationFrame(scrollFrame);
       delete root.dataset.homeMotion;
-      delete root.dataset.pageScrolled;
     };
-  }, []);
+  }, [pageSelector]);
 
-  return <div className={styles.scrollProgress} aria-hidden />;
+  return showProgress ? <div className={styles.scrollProgress} aria-hidden /> : null;
 }

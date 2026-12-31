@@ -1,74 +1,74 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import type { Cohort } from "@/content/members";
 import { localize } from "@/lib/localized-text";
-import { MemberCard } from "@/components/MemberCard";
-
-type Labels = {
-  email: string;
-  blog: string;
-  instagram: string;
-  github: string;
-  linkedin: string;
-};
+import { MemberRoster } from "@/components/MemberCard";
+import { Link } from "@/i18n/navigation";
 
 type Props = {
-  // 오름차순(1기 -> 13기) 전제. 드롭다운에는 최신 기수가 먼저 오도록 뒤집어서 보여줌.
+  // The supplied cohorts are in ascending order.
   cohorts: Cohort[];
   locale: string;
-  defaultCohortId: number;
+  selectedId: number;
   selectLabel: string;
   emptyLabel: string;
-  labels: Labels;
+  contactMessage: string;
 };
 
-export function AlumniCohortBrowser({ cohorts, locale, defaultCohortId, selectLabel, emptyLabel, labels }: Props) {
-  const [selectedId, setSelectedId] = useState(defaultCohortId);
-  const selected = useMemo(
-    () => cohorts.find((cohort) => cohort.id === selectedId) ?? cohorts[cohorts.length - 1],
-    [cohorts, selectedId],
-  );
-  const description = selected ? localize(selected.description, locale) : null;
-  const options = useMemo(() => [...cohorts].reverse(), [cohorts]);
+export function AlumniCohortBrowser({ cohorts, locale, selectedId, selectLabel, emptyLabel, contactMessage }: Props) {
+  const t = useTranslations("MembersPage");
+  const selected = cohorts.find((cohort) => cohort.id === selectedId);
+  const label = selected ? localize(selected.label, locale) : null;
+  const options = [...cohorts].reverse();
+  const controlsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const controls = controlsRef.current;
+    const active = controls?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!controls || !active) return;
+
+    const start = active.offsetLeft;
+    const end = start + active.offsetWidth;
+    if (start < controls.scrollLeft) controls.scrollLeft = start;
+    else if (end > controls.scrollLeft + controls.clientWidth) controls.scrollLeft = end - controls.clientWidth;
+  }, [selectedId]);
 
   return (
-    <div className="flex flex-col gap-10">
-      <label className="flex flex-col gap-3 border-y border-border py-5 text-sm sm:flex-row sm:items-center sm:justify-between">
-        <span className="font-medium text-primary-deep">{selectLabel}</span>
-        <select
-          value={selectedId}
-          onChange={(e) => setSelectedId(Number(e.target.value))}
-          className="min-h-11 w-full border border-border bg-background px-4 py-2 text-sm text-foreground sm:w-56"
-        >
-          {options.map((cohort) => {
-            const label = localize(cohort.label, locale);
-            return (
-              <option key={cohort.id} value={cohort.id} lang={label.lang}>
-                {label.text}
-              </option>
-            );
-          })}
-        </select>
-      </label>
-      {selected && (
-        <section className="flex flex-col gap-8" aria-live="polite">
-          {description && (
-            <p className="max-w-3xl text-sm leading-7 text-muted" lang={description.lang}>
-              {description.text}
-            </p>
-          )}
+    <div className="flex min-w-0 flex-col gap-6">
+      <div ref={controlsRef} role="group" aria-label={selectLabel} className="relative flex max-w-full gap-4 overflow-x-auto">
+        {options.map((cohort) => {
+          const option = localize(cohort.label, locale);
+          const isSelected = cohort.id === selected?.id;
+          const className = `inline-flex min-h-11 shrink-0 items-center border-b-2 px-2 text-[15px] whitespace-nowrap hover:text-primary-deep! focus-visible:-outline-offset-2 ${isSelected ? "border-primary-deep font-bold text-primary-deep!" : "border-transparent font-medium text-muted!"}`;
+
+          return (
+            <Link
+              key={cohort.id}
+              href={`/members/alumni/${cohort.id}`}
+              aria-current={isSelected ? "page" : undefined}
+              lang={option.lang}
+              className={className}
+              scroll={false}
+              prefetch={false}
+            >
+              {option.text}
+            </Link>
+          );
+        })}
+      </div>
+      {selected && label && (
+        <section className="flex flex-col gap-6" aria-labelledby="alumni-cohort" aria-live="polite">
+          <h2 id="alumni-cohort" className="text-[28px] leading-tight font-bold text-primary-deep">
+            <span lang={label.lang}>{label.text}</span>
+            <span className="ml-2 text-sm font-medium text-muted">{t("peopleCount", { count: selected.members.length })}</span>
+          </h2>
           {selected.members.length > 0 ? (
-            <ul className="grid grid-cols-2 gap-x-5 gap-y-12 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-7">
-              {selected.members.map((member) => (
-                <MemberCard
-                  key={`${member.surname.ko}${member.givenName.ko}`}
-                  member={member}
-                  locale={locale}
-                  labels={labels}
-                />
-              ))}
-            </ul>
+            <>
+              <MemberRoster members={selected.members} locale={locale} cohortId={selected.id} />
+              <p className="text-center text-xs text-muted">{contactMessage}</p>
+            </>
           ) : (
             <p className="text-sm text-muted">{emptyLabel}</p>
           )}

@@ -16,11 +16,9 @@
   --accent: #2f65e8; /* 링크, CTA, 데이터 강조 */
   --accent-soft: #eaf2ff;
   --cyan: #69d8ff; /* 과학 궤도/신호 그래픽 */
-  --gold: #a88436; /* Honor Society 인장과 헤리티지 강조 */
-  --gold-soft: #f5efdf;
   --muted: #667085; /* 로고의 그레이 (G L E) */
   --border: #dfe5ee;
-  --admin: #b45309; /* 관리자 모드 표시 전용. 네이비(primary)와 겹치지 않는 색으로 의도적으로 선택 */
+  --admin: var(--accent);
   --control-border: #cfd7e5;
   --control-border-hover: #aebbd0;
   --control-placeholder: #98a2b3;
@@ -38,8 +36,6 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-cyan: var(--cyan);
-  --color-gold: var(--gold);
-  --color-gold-soft: var(--gold-soft);
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-admin: var(--admin);
@@ -196,30 +192,68 @@ body {
 }
 
 html {
+  --site-header-height: 73px;
+  --site-header-motion: 250ms ease-out;
+  scrollbar-gutter: stable;
   scroll-behavior: smooth;
-  scroll-padding-top: 116px;
+}
+
+:where(#main-content, #main-content [id]) {
+  scroll-margin-top: calc(var(--site-header-height) + 1rem);
+}
+
+@media (min-width: 64rem) {
+  html { --site-header-height: 77px; }
+}
+
+html[data-site-header-hidden] {
+  --site-header-transform: translateY(calc(-1px - var(--site-header-height)));
+}
+
+html[data-site-header-tabbing],
+html:has([data-site-header] :focus-visible, [data-site-header] [aria-controls="mobile-site-menu"][aria-expanded="true"]) {
+  --site-header-motion: 0ms;
+  --site-header-transform: none;
 }
 
 [data-site-header] {
   font-family: var(--font-gleap-sans);
-  transition: box-shadow 320ms ease, border-color 320ms ease;
+  transform: var(--site-header-transform, none);
+  transition: transform var(--site-header-motion), box-shadow 320ms ease, border-color 320ms ease;
 }
 
-html[data-page-scrolled="true"] [data-site-header] {
+.site-mega-trigger[data-highlighted]::after {
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 2px;
+  background: var(--primary-deep);
+  content: "";
+  pointer-events: none;
+  animation: site-menu-underline 150ms ease-out both;
+}
+
+@keyframes site-menu-underline {
+  from { opacity: .65; transform: scaleX(.85); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+
+html[data-page-scrolled="true"]:not([data-site-header-hidden]) [data-site-header] {
   border-color: rgb(22 58 130 / 12%);
   box-shadow: 0 12px 36px rgb(7 27 73 / 7%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    --site-header-motion: 0ms;
+    scroll-behavior: auto;
+  }
+
+  [data-site-header] { transition: none; }
 }
 
 .site-mega-panel {
   animation: site-mega-enter 180ms cubic-bezier(.2, .75, .25, 1) both;
   transform-origin: top center;
-}
-
-html[lang="ko"] .site-mega-title {
-  max-width: none;
-  font-size: clamp(1.45rem, 2.2vw, 2.4rem);
-  letter-spacing: -.05em;
-  white-space: nowrap;
 }
 
 @keyframes site-mega-enter {
@@ -267,11 +301,11 @@ html[lang="ko"] .site-mega-title {
 .page-content {
   width: min(100%, 94rem);
   margin-inline: auto;
-  padding-inline: clamp(1.5rem, 4vw, 4.5rem);
+  padding-inline: clamp(1.25rem, 4vw, 4.5rem);
 }
 
 .page-hero-inner {
-  padding-block: clamp(2.75rem, 5vw, 4.5rem);
+  padding-block: clamp(1.75rem, 3.2vw, 3rem);
 }
 
 .page-kicker {
@@ -284,10 +318,12 @@ html[lang="ko"] .site-mega-title {
   text-transform: uppercase;
 }
 
+.page-hero .page-kicker { margin-top: 0.5rem; }
+
 .page-display {
-  max-width: 24ch;
+  max-width: 36ch;
   color: var(--primary-deep);
-  font-size: clamp(2.15rem, 4.2vw, 3.75rem);
+  font-size: clamp(2rem, 3.2vw, 3rem);
   font-weight: 700;
   letter-spacing: -0.045em;
   line-height: 1.12;
@@ -296,18 +332,18 @@ html[lang="ko"] .site-mega-title {
 
 .page-lede {
   max-width: 52rem;
-  margin-top: 1.25rem;
+  margin-top: 0.75rem;
   color: #5c687c;
-  font-size: 0.95rem;
-  line-height: 1.75;
+  font-size: 1rem;
+  line-height: 1.65;
   text-wrap: pretty;
 }
 
 .page-hero-meta {
   max-width: 42rem;
-  margin-top: 1.5rem;
+  margin-top: 1rem;
   border-top: 1px solid var(--border);
-  padding-top: 1rem;
+  padding-top: 0.75rem;
 }
 
 .institutional-band {
@@ -331,12 +367,12 @@ html[lang="ko"] .site-mega-title {
   text-transform: uppercase;
 }
 
-.institutional-band-mark { color: #d7b66b; }
-.institutional-band-meta { margin-left: auto; color: #d7b66b; }
+.institutional-band-mark { color: var(--accent-soft); }
+.institutional-band-meta { margin-left: auto; color: var(--accent-soft); }
 
 .site-footer {
-  border-top: 4px solid var(--primary-deep);
-  background: linear-gradient(180deg, #fff 0%, #f5f8fc 100%);
+  border-top: 1px solid #e1e6ef;
+  background: #f7f9fc;
 }
 
 .honor-seal {
@@ -356,7 +392,6 @@ html[lang="ko"] .site-mega-title {
 
 .honor-seal[data-size="sm"] { width: 7.25rem; }
 .honor-seal[data-size="lg"] { width: clamp(11rem, 18vw, 16rem); }
-.honor-seal[data-variant="gold"] { --seal-color: var(--gold); }
 .honor-seal[data-variant="light"] { --seal-color: rgb(255 255 255 / 78%); }
 
 .honor-seal::before,
@@ -403,7 +438,7 @@ html[lang="ko"] .site-mega-title {
 .honor-seal-year { top: 31%; font-size: .34rem; }
 .honor-seal-subtitle { bottom: 28%; max-width: 62%; overflow: hidden; font-size: .29rem; letter-spacing: .09em; text-overflow: ellipsis; }
 
-.page-content { padding-block: clamp(4rem, 8vw, 7.5rem); }
+.page-content { padding-block: clamp(1.75rem, 3.5vw, 3.5rem); }
 
 .section-kicker {
   color: var(--accent);
@@ -415,10 +450,10 @@ html[lang="ko"] .site-mega-title {
 
 .section-display {
   color: var(--primary-deep);
-  font-size: clamp(2rem, 4.2vw, 4.25rem);
-  font-weight: 620;
-  letter-spacing: -0.055em;
-  line-height: 1.05;
+  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
   text-wrap: balance;
 }
 
@@ -451,6 +486,7 @@ html[lang="ko"] .site-mega-title {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .site-mega-trigger[data-highlighted]::after,
   .site-mega-panel { animation: none; }
   .skip-link,
   .editorial-link { transition: none; }

@@ -76,9 +76,9 @@ export default async function MemberAdminPage({ params, searchParams }: Props) {
 
       {showStatus && <p className="border-l-2 border-primary bg-surface p-4" role="status">{t(`status_${status}`)}</p>}
       {/* 발송 시스템 상태 카드 */}
-      <div className={`border-l-2 p-4 text-sm ${emailConfigured ? "border-emerald-500 bg-emerald-50/50 text-emerald-900" : "border-[#b49347] bg-amber-50/50 text-amber-900"}`}>
+      <div className={`border-l-2 p-4 text-sm ${emailConfigured ? "border-emerald-500 bg-emerald-50/50 text-emerald-900" : "border-accent bg-accent-soft text-primary-deep"}`}>
         <div className="flex items-center gap-2 font-semibold">
-          <span>{emailConfigured ? `✅ ${t("emailConnected")}` : `⚠️ ${t("emailPending")}`}</span>
+          <span>{emailConfigured ? `✅ ${t("emailConnected")}` : `ⓘ ${t("emailPending")}`}</span>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
           {emailConfigured
@@ -189,7 +189,7 @@ export default async function MemberAdminPage({ params, searchParams }: Props) {
                             {approved.registeredName || t("notRegistered")}
                           </span>
                           <span className="text-sm text-muted">({approved.email})</span>
-                          <span className={`rounded px-2 py-0.5 text-xs font-medium ${approved.role === "admin" ? "bg-amber-100 text-amber-900" : "bg-surface text-muted"}`}>
+                          <span className={`rounded px-2 py-0.5 text-xs font-medium ${approved.role === "admin" ? "bg-accent-soft text-primary" : "bg-surface text-muted"}`}>
                             {approved.role === "admin" ? t("adminRole") : t("memberRole")}
                           </span>
                         </div>

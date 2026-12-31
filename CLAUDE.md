@@ -366,6 +366,27 @@ Neon이 소식 게시물의 유일한 저장소라, 실수로 지우거나 DB �
   - 새 기수를 추가할 때: `cohorts/16.ts` 파일을 만들고 `index.ts`의 import 목록과 `cohorts` 배열에
     한 줄씩 추가. Next.js/webpack이 정적으로 분석 가능해야 해서 `fs.readdirSync` 같은 자동 스캔 대신
     명시적 import 나열 방식을 씀 — 파일 하나 깜빡하면 그 기수만 안 보이는 정도라 실수해도 눈에 잘 띔
+- **비공개 멤버 (`hiddenMembers`, 2026-12-29)**: 이름 공개 동의를 받지 못한 1~13기 전원을
+  `members`에서 `hiddenMembers`로 옮겼다. 화면에는 기존 카드 양식 그대로 **이름 자리에 "GLEAP",
+  그 아래 학과만** 나온다. 직책은 표시하지 않는다(직책은 기수와 합치면 누구인지 특정되므로). 동의를 받으면 그 사람의
+  줄을 같은 파일의 `members`로 옮기면 공개된다
+  - 이름은 렌더링이 아니라 `members/index.ts`에서 제거한다. 클라이언트 컴포넌트에 넘긴 prop은
+    화면에 안 그려도 HTML에 실리기 때문. 화면에는 `cohorts`만 쓰고, 이름이 든 원본
+    `cohortRecords`는 `member-auth.ts`(가입 시 기수 자동 연동) 같은 서버 로직에서만 쓸 것
+  - `index.ts`에 `server-only`를 걸어, 클라이언트 컴포넌트가 명단을 값으로 import하면
+    빌드가 실패한다(타입 import는 무관)
+  - **한계: 레포가 public이라 `cohorts/*.ts`와 git 히스토리에는 이름이 그대로 보인다.**
+    이 장치는 웹사이트 노출만 막는다
+- **사진 없는 카드 (2026-12-29)**: Alumni 페이지도 사진 칸을 표시한다. `photo`가 없으면
+  `PlaceholderPortrait.tsx`의 얼굴 없는 사람 모양이 들어간다. 머리 7종 × 색 5종을 **기수
+  번호와 명단 순서로만** 배정한다 — 실제 인물의 특징을 반영하면 이름을 가린 의미가 없어지므로 금지.
+  지금 구성원이 alumni로 넘어가면 그 사진도 Alumni 페이지에 그대로 나온다
+- **두 기수에서 활동한 사람**은 두 기수 파일에 모두 넣는다(1~5기에 19명). 그래서 기수별
+  인원수를 더하면 실제 사람 수보다 많다
+- **구성원 이메일 (2026-12-29)**: `mailto:` 링크를 쓰지 않는다. 메일 아이콘을 누르면 아이콘 오른쪽에
+  (좁은 카드에서는 소개 바로 아래에) `example at snu.ac.kr` 형태로 펼쳐진다(스팸 수집 봇 대비). 데이터 파일에는 평소처럼 `@`로 적고,
+  변환은 `members/index.ts`의 `obfuscateEmail()`이 한다 — 페이지 소스에도 `@` 주소가 남지 않게
+  하려는 것. 단, 레포가 public이라 `cohorts/*.ts`에는 원래 주소가 보인다
 - **구성원 사진**: `public/members/` 아래에 `{기수id}{실명}.jpg` 이름으로 커밋 (예: `/members/15문현호.jpg`).
   이름이 어차피 화면에 그대로 노출되므로 파일명도 실명 기반으로 통일 — 별도 식별자(학번 등)를 새로 만들지 않음.
   카드 렌더링은 `src/components/MemberCard.tsx` 하나를 `/members`, `/members/alumni` 양쪽에서 공유
@@ -385,25 +406,16 @@ Neon이 소식 게시물의 유일한 저장소라, 실수로 지우거나 DB �
   members" 목록, 11·12기는 Wix Alumni 페이지의 기수 드롭다운이 SSR로 내려주는 JSON을 직접
   파싱해 확인). 1~10기는 Wix 쪽에도 드롭다운 옵션(8~12기)만 있고 실제 등록된 인원이 없어
   그대로 빈 자리표시자(`members: []`)로 남겨둠 — 나중에 명단이 확인되면 채울 것
-- **Alumni 페이지 UI (2026-08-27 갱신)**: 드롭다운으로 클라이언트에서 필터링하던 기존 방식
-  (`AlumniCohortBrowser`, 클라이언트 컴포넌트)을 버리고 `/activities`·`/activities/[category]`와
-  똑같은 패턴으로 재구성함 — 기수별로 실제 URL을 갖는 정적 페이지가 외부 링크 공유·북마크에
-  유리하다는 판단.
-  - `/members/alumni` — 전체 기수를 최신순으로 나열하고 각 기수로 가는 링크만 보여주는 서버
-    컴포넌트 (`activities/page.tsx`와 동일 구조)
-  - `/members/alumni/[id]` — 기수 하나의 명단을 보여주는 서버 컴포넌트. `generateStaticParams()`가
-    `alumniCohorts`의 모든 id를 미리 생성하고, 존재하지 않는 id는 `notFound()`로 404 처리
-    (`activities/[category]/page.tsx`와 동일 구조)
-  - 기수 전환 UI는 예전 드롭다운 감성을 그대로 살리되, 관리자 화면의 "떠 있는 수정 버튼" 패턴과
-    같은 방식으로 아주 작은 클라이언트 컴포넌트(`AlumniCohortSelect`) 하나만 페이지 상단에
-    "섬"처럼 얹었다. 페이지 자체는 여전히 서버 컴포넌트라 `generateStaticParams`/`notFound`가
-    그대로 적용되고, 이 컴포넌트만 하이드레이션 후 `<select>`의 `onChange`에서
-    `useRouter()`(최상위에서 호출, 콜백 안에서 호출하면 Hooks 규칙 위반)로 `/members/alumni/{id}`로
-    `push`한다 — URL이 실제로 바뀌므로 새로고침·공유·북마크 모두 그 기수 그대로 유지됨
-  - 서버 컴포넌트가 클라이언트 컴포넌트를 자식으로 렌더링하는 것 자체는 정적 생성에 영향을 주지
-    않으므로, 두 라우트 모두 `npm run build` 출력에서 `●`(SSG)로 찍힘 —
-    `Nav.tsx`/`MobileNav.tsx`의 "Alumni" 메뉴는 `DEFAULT_ALUMNI_COHORT_ID`를 이용해 최신 alumni
-    기수 페이지로 바로 연결(기존 그대로 유지)
+- **Alumni 페이지 주소 (2026-12-29 갱신)**: 명단은 기수마다 실제 URL을 갖는
+  `/members/alumni/[id]`에만 있다. 새로고침·공유·북마크해도 그 기수가 유지되게 하려는 것이므로,
+  URL을 바꾸지 않고 클라이언트 상태로만 기수를 전환하는 방식으로 되돌리지 말 것
+  - `/members/alumni`는 가장 최근 alumni 기수(최신 기수 - 2)로 리다이렉트만 한다. 이미 공유된
+    주소를 위한 것이고, 사이트 안의 메뉴와 탭은 `ALUMNI_HREF`(`members/index.ts`)로 바로 연결한다.
+    새 기수를 추가하면 주소도 자동으로 다음 기수를 가리킨다
+  - `Nav`/`MobileNav`는 클라이언트 컴포넌트라 `members/index.ts`를 import할 수 없다(`server-only`).
+    레이아웃이 `alumniHref` prop으로 내려준다
+  - 기수 탭은 `AlumniCohortBrowser`의 `<Link>`다. `generateStaticParams()`가 모든 기수를 미리
+    생성하고(`●` SSG), 없는 기수는 404
 - 영문 작성 시 [서울대 자연대 공식 GLEAP 소개 페이지](https://science.snu.ac.kr/en/campus-life/activity/gleap)를
   톤·용어 참고용으로 사용 (활동 3분류를 Academic / Social Contribution / Exchange로 표기).
   `about.ts`는 이미 이 페이지를 참고해 실제 영문으로 채워둔 예시임 — 그대로 복사하지 말고 참고만 할 것
@@ -455,6 +467,56 @@ Neon이 소식 게시물의 유일한 저장소라, 실수로 지우거나 DB �
   전혀 영향을 주지 않음. 색상은 `--admin` 토큰(디자인 컬러 섹션 참고)
 - Footer 우측 끝에 `/write`로 가는 작은 링크(`Footer.admin`) 배치 — 로그인 안 된 상태면
   `requireAdmin`이 알아서 로그인 페이지로 보냄
+
+### 비밀번호 교체 (2026-09-21)
+
+계정이 DB에 없고 `ADMIN_PASSWORD_HASH` 환경변수의 bcrypt 해시 하나가 계정의 전부이므로,
+비밀번호 교체 = 해시를 새로 만들어 환경변수를 바꾸는 것이다.
+
+```bash
+npm run admin:hash
+```
+
+`scripts/hash-password.mjs`가 비밀번호를 **화면에 표시하지 않고** 입력받아 해시를 출력한다.
+
+- **명령줄 인자로는 받지 않는다.** 인자로 주면 셸 히스토리(`.bash_history` 등)와 실행 중인
+  프로세스 목록에 비밀번호가 평문으로 남는다. 프롬프트 직접 입력만 허용
+- 두 번 입력받아 오타를 거르고, 만든 해시를 `bcrypt.compare()`로 되검증한 뒤에 출력한다 —
+  엉뚱한 해시를 배포해서 로그인이 막히는 상황을 막기 위함
+- 비용 계수는 12 (약 290ms). 이 값을 바꿔도 **기존 해시는 그대로 동작한다** — bcrypt 해시
+  문자열 안에 자기 비용 계수가 들어있어 `compare()`가 알아서 읽는다
+- 출력은 두 벌이다: **Vercel용 원본**과 **`.env.local`용(`$` 이스케이프됨)**.
+  로컬 파일에 넣을 때 `$`를 escape해야 하는 이유는 [환경변수](#환경변수) 절 참고
+
+**적용 순서** (환경변수만 바꾸고 재배포를 안 하면 옛 비밀번호가 계속 통한다):
+
+1. Vercel > Settings > Environment Variables에서 `ADMIN_PASSWORD_HASH` 교체 (Production)
+2. **Redeploy**
+3. 배포된 사이트 `/ko/write/login`에서 새 비밀번호로 로그인 확인
+4. 팀 볼트(Bitwarden 등) 갱신
+
+> 해시 자체는 비밀이 아니지만(비밀번호를 되돌릴 수 없다) 굳이 공개할 이유도 없다.
+> 커밋하지 말 것 — `.env.local`은 이미 `.gitignore`에 있다.
+
+> **교체가 필요한 시점**: 집행부 교체 때는 반드시. 그 외에 비밀번호를 카톡·노션 등
+> 평문으로 주고받은 적이 있거나, 알고 있던 사람이 팀을 떠날 때도 교체한다.
+
+**⚠️ 비밀번호를 바꿔도 이미 로그인된 세션은 그대로 살아있다.** 세션 쿠키(`gleap_session`)는
+`SESSION_SECRET`으로 암호화되고 `ADMIN_PASSWORD_HASH`와 아무 관계가 없다(`src/lib/session.ts`).
+즉 해시만 바꾸면 "앞으로 새로 로그인하려면 새 비밀번호가 필요하다"가 될 뿐, **이미 브라우저에
+로그인 쿠키를 갖고 있는 사람은 만료될 때까지 계속 관리자다.**
+
+그래서 **접근 권한을 실제로 회수해야 하는 상황**(알던 사람이 팀을 떠남, 비밀번호 유출 의심)
+이라면 `SESSION_SECRET`도 **같이** 새 랜덤값으로 교체해야 한다 — 그래야 기존 쿠키가 복호화
+불가가 되어 전원 로그아웃된다. 집행부 교체처럼 단순 정기 교체라면 해시만 바꿔도 된다.
+
+```bash
+# SESSION_SECRET 새 값 생성 (32바이트 랜덤 hex)
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+`SESSION_SECRET` 교체는 **관리자 세션만** 끊는다. 회원 로그인은 Better Auth가 자체 세션
+테이블과 `BETTER_AUTH_SECRET`으로 관리하므로 영향받지 않는다.
 
 ### 경로가 `/admin`이 아니라 `/write`인 이유 (2026-08-31 변경)
 
@@ -695,6 +757,35 @@ next-intl은 기본적으로 요청 헤더에서 locale을 읽기 때문에, 아
 - 확인 방법: `npm run build` 출력에서 admin 제외 전부 `●`(SSG)인지 확인.
   배포 후에는 응답 헤더 `x-vercel-cache: HIT`/`PRERENDER`, `x-vercel-id`에 `iad1`이 없는지 확인
 
+### SSG의 대가: 지운 글이 메인에 남는 문제 (2026-11-25)
+
+**증상**: 관리자 화면에서 공지를 지웠는데 메인 페이지(`/ko`, `/en`)의 "공지사항"·"새소식"
+목록에 그 글이 계속 보였다. `/news` 목록과 상세는 정상(동적 렌더링이라 매 요청 DB 조회).
+
+**원인**: 메인 페이지는 위 원칙대로 SSG라서 `getHomepagePosts()`의 DB 조회 결과가 **빌드
+시점에 HTML로 굳는다**. 그런데 관리자 소식 액션(작성/수정/삭제) 어디에도
+`revalidatePath()`가 없어서, DB 행만 지워지고 그 글이 박힌 메인 HTML은 아무도 버리지
+않았다 — 다음 `main` 배포까지 유령 글이 남는 구조였다. 회원 게시판
+(`member/community/actions.ts`)에는 `revalidatePath`가 꼼꼼히 들어가 있는데 관리자 소식
+쪽만 빠져 있었다.
+
+**고친 방법** (두 겹):
+
+1. `src/lib/revalidate-news.ts`의 `revalidateNewsCache(id?)` — 관리자 소식 액션 3곳
+   (`news/actions.ts`의 삭제, `news/new/actions.ts`, `news/[id]/edit/actions.ts`)에서
+   `redirect()` **직전에** 호출한다(`redirect()`는 예외를 던지므로 그 뒤에 두면 실행되지
+   않는다). **ko/en 두 로케일을 항상 같이 버린다** — 공개 페이지가 언어별로 따로 캐시되므로
+   한쪽만 버리면 반대 언어 메인에 유령 글이 남는다
+2. 메인 페이지에 `export const revalidate = 300` — Neon 콘솔에서 행을 직접 고치는 등
+   Server Action을 안 거친 변경까지 덮는 안전망. **ISR이라 정적 렌더링은 그대로 유지된다**
+   (빌드 출력에서 여전히 `●`, `prerender-manifest.json`의 `/ko`·`/en` 항목이
+   `initialRevalidateSeconds: 300`). `dynamic = "force-dynamic"`은 쓰지 않았다 — 1년에
+   몇 번 바뀌는 공지 때문에 홈을 매 요청 DB 왕복하게 만들 이유가 없다
+
+> **DB에서 읽은 것을 SSG 페이지에 그리는 코드를 새로 추가할 때는 반드시 "이걸 누가
+> 무효화하는가"를 같이 정할 것.** 현재 그런 페이지는 메인 하나뿐이다. 다른 정적 페이지는
+> 전부 `src/content/*`(코드) 기반이라 배포가 곧 갱신이어서 이 문제가 없다
+
 ## 사이트 주소 (robots.txt / sitemap.xml / 정규 URL)
 
 `src/lib/site-metadata.ts`의 `getSiteUrl()` 하나가 `robots.txt`, `sitemap.xml`,
@@ -715,6 +806,95 @@ next-intl은 기본적으로 요청 헤더에서 locale을 읽기 때문에, 아
   뜰 수 있다. 색인 자체를 막는 건 `metadata.robots`이므로 `write/login/page.tsx`와
   `write/(dashboard)/layout.tsx`에 `robots: { index: false, follow: false }`를 뒀다.
   로그인 뒤에 숨겨야 할 라우트를 추가하면 이것도 같이 챙길 것
+
+### sitemap.xml에 들어가는 것 (2026-09-03)
+
+`src/app/sitemap.ts` 하나가 전부 만든다. 정적 경로 목록 + 콘텐츠 배열에서 파생되는
+경로 + **DB의 소식 게시물 개별 URL**을 합쳐 로케일(ko/en) 2벌로 내보내고, 각 항목에
+`xhtml:link` hreflang 대체 링크를 붙인다.
+
+- 소식 글은 `getPostSitemapEntries()`(`src/lib/posts.ts`)로 id·수정시각만 조회한다 —
+  본문까지 끌어오는 `getAllPostsForExport()`(엑셀 백업용)와 목적이 달라 따로 뒀다
+- **`export const revalidate = 3600`**: sitemap은 기본적으로 빌드 시점에 한 번만
+  만들어지는데, 그러면 배포하기 전까지 새 글이 sitemap에 안 잡혀 색인이 늦어진다.
+  1시간마다 다시 만들게 해서 배포와 무관하게 반영되게 했다
+- **DB 조회는 try/catch로 감쌌다** — Neon이 잠깐 안 되더라도 sitemap 전체가
+  빌드 실패로 날아가는 것보다 정적 경로만이라도 내보내는 쪽이 낫다
+- 페이지를 새로 추가하면 `staticPaths`에도 한 줄 넣을 것. `/activities/[category]`,
+  `/members/alumni/[id]`, `/legal/[document]`처럼 배열에서 파생되는 경로는 자동
+- `/write/*`, `/member/*`는 애초에 넣지 않는다(robots.txt에서도 `Disallow`)
+
+### 크롤러 차단 / 엣지 리퀘스트 폭증 (2026-09-15)
+
+**증상**: 도메인이 붙은 9/2 이후, 9/10부터 Vercel 엣지 리퀘스트가 하루 10만 수준으로
+올라갔다. Hobby 한도가 월 100만이라 이대로면 9/20 전후에 프로젝트가 멈춘다.
+
+**원인**: 상위 IP가 `57.141.x`였고 ARIN RDAP로 조회하니
+`57.141.0.0 - 57.149.255.255` = `FB-BLOCK` / Meta Platforms Ireland,
+ASN은 AS32934(Facebook, Inc.). **Meta의 AI 학습 크롤러가 전체의 95% 이상**이었다.
+검색 유입도 DoS도 아니었다.
+
+**판별에 쓴 근거** (다음에 같은 일이 생기면 이 순서로 볼 것):
+1. **엣지 리퀘스트 ≠ 방문자 수.** JS 청크·CSS·폰트·`/_next/image`·RSC 페이로드가 전부
+   1건씩 잡힌다. 페이지 한 번 열면 25~40건, 사진이 많은 `/members`는 60건도 나온다.
+   **SSG 캐시 HIT도 그대로 카운트되므로 정적 렌더링으로는 이 숫자가 안 줄어든다**
+2. **"매일 꾸준히 10만"은 공격이 아니라 자동 크롤링의 특징이다.** 공격자가 며칠씩
+   같은 양을 유지할 이유가 없다
+3. 새 도메인은 TLS 인증서가 **Certificate Transparency 로그**에 공개되는 순간 봇에게
+   발견된다. 링크를 아무 데도 안 걸어도 트래픽이 온다
+4. IP 대역 소유자는 ARIN RDAP로 바로 확인된다:
+   `https://rdap.arin.net/registry/ip/<IP>` (PTR 레코드는 없는 경우가 많다)
+5. Hobby 플랜 Firewall 분석 뷰에는 **User-Agent 그룹핑이 없을 수 있다.** Runtime Logs도
+   함수 호출만 기록해서 정적 파일 요청은 안 남는다 — UA를 못 봐도 IP/ASN이면 판정에 충분
+
+**대응**:
+- `src/app/robots.ts`에 AI 학습 크롤러 + SEO 도구 크롤러를 `Disallow: /`로 명시.
+  목록과 "왜 이것만 막는지"는 그 파일 주석에 있다
+- **`facebookexternalhit`(링크 미리보기)은 절대 같이 막지 말 것.** Meta 것이라고 IP나
+  ASN으로 통째로 끊으면 인스타그램·페이스북에 사이트 링크를 올릴 때 썸네일이 사라진다.
+  차단은 반드시 **User-Agent 기준**으로 한다
+- `Google-Extended` / `Applebot-Extended`는 AI 학습 전용 옵트아웃 토큰이라 막아도
+  Googlebot·Applebot의 일반 검색 색인에는 영향이 없다
+- **robots.txt는 요청일 뿐 강제가 아니다.** Bytespider처럼 무시하는 봇이 있으므로 실제
+  집행은 Vercel Firewall 커스텀 규칙(User-Agent `meta-externalagent` → **Deny**)으로 한다
+- **Bot Protection을 Challenge로 두는 것만으로는 부족할 수 있다** — Challenge는 요청을
+  떨구는 게 아니라 자바스크립트 챌린지 **페이지를 내려보내므로** 엣지 리퀘스트가 계속
+  소모될 수 있다. 크롤러는 어차피 챌린지를 못 푸니 이 경우 Challenge가 Deny보다 나은
+  점이 없다. Challenge는 오탐 대비 안전망으로만 남기고 표적은 Deny로 잡는다
+- **Attack Challenge Mode(Danger Zone)는 쓰지 말 것.** 모든 방문자를 챌린지하므로
+  Googlebot·네이버 Yeti의 색인까지 같이 막힌다. 원인이 특정 봇으로 좁혀진 상황에서는
+  틀린 도구다
+
+**효과 확인**: Vercel Usage 페이지의 Edge Requests 그래프가 다음 날 꺾이는지 본다.
+안 꺾이면 UA가 안 맞은 것이므로 ASN(AS32934) 차단으로 올리되, 그때는 링크 미리보기를
+포기하는 트레이드오프를 감수하는 것이다.
+
+> 참고로 `src/components/Nav.tsx`는 **모든 방문자가 페이지를 이동할 때마다**
+> `/api/session-status`를 호출한다(루트 레이아웃에 있고 deps가 `[pathname]`). 익명
+> 방문자에겐 쓸모없는 응답인데 엣지 리퀘스트와 함수 호출을 둘 다 먹는다. 이번 폭증의
+> 주범은 아니지만(페이지 이동당 1건) 정리 대상이다.
+
+### 구글·네이버 검색 등록 (소유 확인)
+
+소유 확인용 meta 태그는 `[locale]/layout.tsx`의 `generateMetadata()` → `verification`이
+그린다. 값은 환경변수 두 개에서 오고, **비어 있으면 태그 자체가 렌더되지 않는다** —
+로컬·프리뷰에서는 신경 쓸 필요가 없고 Vercel 프로덕션에만 넣으면 된다.
+
+| 환경변수 | 넣는 값 |
+|---|---|
+| `GOOGLE_SITE_VERIFICATION` | 구글 서치 콘솔이 준 meta 태그의 `content` 값만 |
+| `NAVER_SITE_VERIFICATION` | 네이버 서치어드바이저가 준 meta 태그의 `content` 값만 |
+
+`<meta name="..." content="...">` 태그를 통째로 넣으면 안 된다 — `content` 안의
+문자열만 넣는다. **확인이 끝난 뒤에도 값을 지우면 안 된다**(소유권이 주기적으로
+재확인되며, 태그가 사라지면 등록이 풀린다).
+
+- 두 서비스 모두 "HTML 파일 업로드" 방식도 제공하지만 meta 태그 쪽을 택했다 —
+  파일 방식은 `public/`에 확인용 파일을 커밋해야 해서 public 레포에 흔적이 남고,
+  나중에 도메인이 바뀌면 파일도 같이 관리해야 한다
+- 값을 넣거나 바꾼 뒤에는 **Vercel에서 Redeploy**해야 반영된다(환경변수 공통 규칙)
+- 학교 도메인(CNAME)이 붙으면 그 주소는 **별개의 사이트로 다시 등록**해야 한다.
+  그때 `BETTER_AUTH_URL`도 새 주소로 바꿔야 sitemap의 `<loc>`이 새 도메인으로 나간다
 
 ## 보안 헤더
 
@@ -913,8 +1093,9 @@ CSRF 11건 항목). 실질적으로는 이중 방어(defense in depth)이지, �
 
 - [ ] Vercel 계정 로그인 정보 이양 (팀 볼트)
 - [ ] GitHub Organization owner 권한 이양
-- [ ] 관리자 비밀번호 교체 절차 문서화
-      → bcrypt 해시 생성 → Vercel `ADMIN_PASSWORD_HASH` 교체 → Redeploy
+- [x] 관리자 비밀번호 교체 절차 문서화
+      → `npm run admin:hash` → Vercel `ADMIN_PASSWORD_HASH` 교체 → Redeploy
+      → 자세한 절차는 [관리자 인증](#관리자-인증) 절의 "비밀번호 교체"
 - [ ] Neon / Blob 대시보드 접근 경로 안내
 - [ ] 학교 DNS 담당 부서 연락처 기록
 - [ ] Vercel 팀 계정에 결제 수단(카드)이 등록되지 않은 상태인지 주기적으로 확인

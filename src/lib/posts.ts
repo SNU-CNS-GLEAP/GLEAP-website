@@ -68,7 +68,19 @@ type PostInput = {
   bodyEn: string | null;
   authorName: string | null;
   publishedAt: Date;
+  photo?: string | null;
 };
+
+export function isUploadedPostPhoto(value: FormDataEntryValue): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname.endsWith(".public.blob.vercel-storage.com") &&
+      !url.username && !url.password && !url.port;
+  } catch {
+    return false;
+  }
+}
 
 export async function createPost(input: PostInput) {
   const [row] = await db
@@ -82,6 +94,7 @@ export async function createPost(input: PostInput) {
       bodyEn: input.bodyEn,
       authorName: input.authorName,
       publishedAt: input.publishedAt,
+      photo: input.photo,
     })
     .returning({ id: posts.id });
   return row.id;
@@ -99,6 +112,7 @@ export async function updatePost(id: number, input: PostInput) {
       bodyEn: input.bodyEn,
       authorName: input.authorName,
       publishedAt: input.publishedAt,
+      photo: input.photo,
       // 실제 마지막 수정 시각 갱신 — schema.ts에 적어둔 대로 Postgres가 자동으로 해주지 않음.
       updatedAt: new Date(),
     })
@@ -107,4 +121,13 @@ export async function updatePost(id: number, input: PostInput) {
 
 export async function deletePost(id: number) {
   await db.delete(posts).where(eq(posts.id, id));
+}
+
+// sitemap.xml 전용 — 개별 소식 글의 URL과 마지막 수정 시각만 뽑는다.
+// 전체 칼럼(본문 Markdown 포함)을 끌어올 이유가 없어 getAllPostsForExport()와 따로 둔다.
+export async function getPostSitemapEntries() {
+  return db
+    .select({ id: posts.id, updatedAt: posts.updatedAt, publishedAt: posts.publishedAt })
+    .from(posts)
+    .orderBy(desc(posts.publishedAt), desc(posts.id));
 }

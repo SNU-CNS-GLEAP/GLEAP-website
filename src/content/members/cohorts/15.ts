@@ -1,9 +1,10 @@
-import type { Cohort } from "../types";
+import type { CohortRecord } from "../types";
 
-export const cohort: Cohort = {
+export const cohort: CohortRecord = {
   id: 15,
   label: { ko: "15기", en: "15th" },
   description: { ko: "GLEAP 15기 회원 명단입니다.", en: "Roster of GLEAP's 15th generation members." },
+  hiddenMembers: [],
   members: [
     {
       rosterId: "gleap-15-001",
@@ -11,6 +12,7 @@ export const cohort: Cohort = {
       givenName: { ko: "주형", en: "Juhyeong" },
       department: { ko: "화학부", en: "Dept of Chemistry" },
       photo: "/members/15고주형.jpg",
+      email: "jhko07@snu.ac.kr",
       links: {
         github: "https://github.com/kojuhyeong",
       },
@@ -21,7 +23,7 @@ export const cohort: Cohort = {
       givenName: { ko: "도현", en: "Dohyun" },
       department: { ko: "통계학과", en: "Dept of Statistics" },
       photo: "/members/15김도현.jpg",
-      email: "kdhyu217@gmail.com",
+      email: "kdhyun217@gmail.com",
     },
     {
       rosterId: "gleap-15-003",
@@ -29,6 +31,7 @@ export const cohort: Cohort = {
       givenName: { ko: "민채", en: "Minchae" },
       department: { ko: "수리과학부", en: "Dept of Mathematical Sciences" },
       photo: "/members/15김민채.jpg",
+      email: "amyminchae5@gmail.com",
     },
     {
       rosterId: "gleap-15-004",
@@ -36,6 +39,7 @@ export const cohort: Cohort = {
       givenName: { ko: "성민", en: "Seongmin" },
       department: { ko: "화학부", en: "Dept of Chemistry" },
       photo: "/members/15김성민.jpg",
+      email: "seongminkim1@snu.ac.kr",
     },
     {
       rosterId: "gleap-15-005",
@@ -43,7 +47,7 @@ export const cohort: Cohort = {
       givenName: { ko: "현호", en: "Hyunho" },
       department: { ko: "생명과학부", en: "Dept of Biological Sciences" },
       photo: "/members/15문현호.jpg",
-      email: "octahedron00@gmail.com",
+      email: "octahedron01@snu.ac.kr",
       links: {
         linkedin: "https://www.linkedin.com/in/%ED%98%84%ED%98%B8-%EB%AC%B8-687a44214/",
         tistory: "https://octahedron00.tistory.com",
@@ -56,7 +60,7 @@ export const cohort: Cohort = {
       givenName: { ko: "채원", en: "Chaeone" },
       department: { ko: "화학부", en: "Dept of Chemistry" },
       photo: "/members/15서채원.jpg",
-      email: "cheaone15@gmail.com",
+      email: "chaeone15@gmail.com",
       links: {
         linkedin: "https://www.linkedin.com/in/chaeone-seo/",
       },
@@ -67,6 +71,7 @@ export const cohort: Cohort = {
       givenName: { ko: "다인", en: "Dain" },
       department: { ko: "지구환경과학부", en: "Dept of Earth and Environmental Sciences" },
       photo: "/members/15이다인.jpg",
+      email: "24dain@snu.ac.kr",
       links: {
         github: "https://github.com/dainlee-7",
       },
@@ -80,7 +85,7 @@ export const cohort: Cohort = {
       links: {
         instagram: "https://instagram.com/stopthesun_",
       },
-      email: "jungjh2949@gmail.com",
+      email: "jungjh07@snu.ac.kr",
     },
     {
       rosterId: "gleap-15-009",
@@ -88,6 +93,7 @@ export const cohort: Cohort = {
       givenName: { ko: "혜린", en: "Hyerin" },
       department: { ko: "지구환경과학부", en: "Dept of Earth and Environmental Sciences" },
       photo: "/members/15차혜린.jpg",
+      email: "chhrin05@gmail.com",
       links: {
         github: "https://github.com/hrincha",
       },

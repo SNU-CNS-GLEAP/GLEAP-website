@@ -1,18 +1,26 @@
 import "server-only";
-import { cohorts } from "@/content/members";
+import { cohortRecords, type Member } from "@/content/members";
 import { cohortNumber } from "@/lib/member-policy";
 
-// 이름 공개에 동의하지 않은 회원은 rosterId가 없어 이 목록에 나오지 않는다. 운영진이 이름과 기수를 직접 입력한다.
-export const roster = cohorts.flatMap((cohort) => cohort.members.map((member) => ({
-  id: member.rosterId ?? "",
+// DB의 roster_id에 저장되는 값. 명단 파일에 따로 적지 않고 기수와 이름으로 만든다(예: "14-홍길동").
+// 명단에서 이름이나 기수를 고치면 연결이 끊기므로 관리자 화면에서 다시 골라야 한다.
+export function rosterKey(cohortId: number, member: Pick<Member, "surname" | "givenName">) {
+  return `${cohortId}-${member.surname.ko}${member.givenName.ko}`;
+}
+
+// 이름 공개에 동의하지 않은 회원(hiddenMembers)은 넣지 않는다. 운영진이 이름과 기수를 직접 입력한다.
+export const roster = cohortRecords.flatMap((cohort) => cohort.members.map((member) => ({
+  id: rosterKey(cohort.id, member),
   name: member.surname.ko + member.givenName.ko,
   cohort: cohort.id,
   photo: member.photo ?? null,
-  // 화면용 명단은 "@"를 " at "으로 바꿔 두기도 하므로 원래 주소로 되돌린다.
-  email: member.email?.replace(" at ", "@") ?? null,
-}))).filter((entry) => entry.id);
+  email: member.email ?? null,
+})));
 export const rosterById = new Map(roster.map((r) => [r.id, r]));
-if (rosterById.size !== roster.length) throw new Error("Duplicate roster ID");
+if (rosterById.size !== roster.length) {
+  const duplicate = roster.find((r) => rosterById.get(r.id) !== r);
+  throw new Error(`같은 기수에 이름이 같은 회원이 있습니다(${duplicate?.id}). 명단에서 이름을 구분해 주세요. 예: 홍길동A, 홍길동B`);
+}
 
 export function assignedProfile(rosterId: string, name: string, value: string) {
   const entry = rosterById.get(rosterId);

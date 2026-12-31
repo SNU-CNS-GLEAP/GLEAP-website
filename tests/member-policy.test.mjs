@@ -44,10 +44,15 @@ test("Korean and English cohorts normalize without a hardcoded year",()=>{
   for(const s of ["17기","17 기","17","17th cohort"])assert.equal(cohortNumber(s),17);
   assert.equal(cohortNumber("2026 봄"),null);
 });
-test("roster links are stable and unique when provided",()=>{
+test("roster links (cohort + name) are unique and not written by hand",async()=>{
   const directory=new URL("../src/content/members/cohorts/",import.meta.url);
-  const ids=readdirSync(directory).flatMap(file=>[...readFileSync(new URL(file,directory),"utf8").matchAll(/rosterId: "([^"]+)"/g)].map(m=>m[1]));
-  assert.ok(ids.length>0);assert.equal(new Set(ids).size,ids.length);
+  const keys=[];
+  for(const file of readdirSync(directory)){
+    assert.doesNotMatch(readFileSync(new URL(file,directory),"utf8"),/rosterId/);
+    const {cohort}=await import(new URL(file,directory));
+    for(const m of cohort.members)keys.push(`${cohort.id}-${m.surname.ko}${m.givenName.ko}`);
+  }
+  assert.ok(keys.length>0);assert.equal(new Set(keys).size,keys.length);
 });
 test("both message catalogs include all statuses",()=>{
   for(const lang of ["ko","en"]){

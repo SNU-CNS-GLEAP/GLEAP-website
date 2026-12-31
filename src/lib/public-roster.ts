@@ -3,6 +3,7 @@ import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { connection } from "next/server";
 import type { Cohort } from "@/content/members";
 import { db } from "@/lib/db";
+import { rosterKey } from "@/lib/member-roster";
 import { memberAccess, memberProfiles } from "@/lib/schema";
 
 // 공개 명단에는 별도로 동의한 SNS 링크만 덧붙인다. 비공개 정보와 로그인 이메일은 조회하지 않는다.
@@ -17,7 +18,7 @@ export async function withPublicLinks(input: Cohort[]): Promise<Cohort[]> {
         isNotNull(memberAccess.rosterId), eq(memberProfiles.publishLinks, true)));
     const byKey = new Map(rows.map((r) => [r.key, r]));
     return input.map((c) => ({ ...c, members: c.members.map((m) => {
-      const row = m.rosterId ? byKey.get(m.rosterId) : null;
+      const row = byKey.get(rosterKey(c.id, m));
       if (!row) return m;
       const links = { ...m.links };
       if (row.instagram && /^[a-z0-9._]{1,30}$/i.test(row.instagram)) {

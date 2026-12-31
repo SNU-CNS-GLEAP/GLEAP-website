@@ -7,7 +7,6 @@ export const cohort: CohortRecord = {
   hiddenMembers: [],
   members: [
     {
-      rosterId: "gleap-14-001",
       surname: { ko: "용", en: "Yong" },
       givenName: { ko: "현정", en: "Hyunjeong" },
       role: { ko: "회장", en: "President" },
@@ -19,7 +18,6 @@ export const cohort: CohortRecord = {
       }
     },
     {
-      rosterId: "gleap-14-002",
       surname: { ko: "원", en: "Won" },
       givenName: { ko: "동현", en: "Donghyun" },
       role: { ko: "부회장", en: "Vice President" },
@@ -32,7 +30,6 @@ export const cohort: CohortRecord = {
       },
     },
     {
-      rosterId: "gleap-14-003",
       surname: { ko: "김", en: "Kim" },
       givenName: { ko: "희주", en: "Heeju" },
       role: { ko: "사회공헌팀장", en: "Social Contribution Team Leader" },
@@ -44,7 +41,6 @@ export const cohort: CohortRecord = {
       email: "clover5091@snu.ac.kr"
     },
     {
-      rosterId: "gleap-14-004",
       surname: { ko: "박", en: "Park" },
       givenName: { ko: "정민", en: "Jungmin" },
       role: { ko: "사회공헌팀장", en: "Social Contribution Team Leader" },
@@ -56,7 +52,6 @@ export const cohort: CohortRecord = {
       email: "jeongmin03199@gmail.com"
     },
     {
-      rosterId: "gleap-14-005",
       surname: { ko: "박", en: "Park" },
       givenName: { ko: "준형", en: "Junhyung" },
       role: { ko: "홍보팀장", en: "Publicity Team Leader" },
@@ -65,7 +60,6 @@ export const cohort: CohortRecord = {
       email: "nicejune999@gmail.com"
     },
     {
-      rosterId: "gleap-14-006",
       surname: { ko: "배", en: "Bae" },
       givenName: { ko: "영주", en: "Youngjoo" },
       role: { ko: "교류팀장", en: "Exchange Team Leader" },
@@ -77,7 +71,6 @@ export const cohort: CohortRecord = {
       }
     },
     {
-      rosterId: "gleap-14-007",
       surname: { ko: "민", en: "Min" },
       givenName: { ko: "현기", en: "Hyunki" },
       role: { ko: "학술팀장", en: "Academic Team Leader" },
@@ -86,7 +79,6 @@ export const cohort: CohortRecord = {
       email: "hkmin0613@snu.ac.kr",
     },
     {
-      rosterId: "gleap-14-008",
       surname: { ko: "신", en: "Shin" },
       givenName: { ko: "재훈", en: "Jaehoon" },
       role: { ko: "교류팀장", en: "Exchange Team Leader" },
@@ -95,7 +87,6 @@ export const cohort: CohortRecord = {
       email: "jaehoon651@snu.ac.kr",
     },
     {
-      rosterId: "gleap-14-009",
       surname: { ko: "양", en: "Yang" },
       givenName: { ko: "정윤", en: "Jungyoon" },
       role: { ko: "홍보팀장", en: "Publicity Team Leader" },
@@ -104,7 +95,6 @@ export const cohort: CohortRecord = {
       email: "yjannie2@naver.com",
     },
     {
-      rosterId: "gleap-14-010",
       surname: { ko: "오", en: "Oh" },
       givenName: { ko: "석훈", en: "Seokhoon" },
       role: { ko: "사회공헌팀장", en: "Social Contribution Team Leader" },

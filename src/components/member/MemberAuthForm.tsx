@@ -13,11 +13,7 @@ import { CsrfInputs } from "@/components/CsrfInputs";
 
 type Props = {
   locale: string;
-  mode: "sign-in" | "sign-up";
   turnstileSiteKey: string;
-  initialEmail?: string;
-  initialName?: string;
-  initialCohort?: string;
   /** 페이지(서버 컴포넌트)에서 미리 발급해 넘긴 CSRF 토큰. 비어 있으면 아래 useEffect가
    * /api/session-status로 받아온다. */
   initialCsrfToken?: string;
@@ -25,19 +21,13 @@ type Props = {
 
 export function MemberAuthForm({
   locale,
-  mode,
   turnstileSiteKey,
-  initialEmail = "",
-  initialName = "",
-  initialCohort = "",
   initialCsrfToken = "",
 }: Props) {
   const t = useTranslations("MemberArea");
   const router = useRouter();
-  const [name, setName] = useState(initialName);
-  const [email, setEmail] = useState(initialEmail);
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState<{
     text: string;
     tone: "error" | "success";
@@ -46,8 +36,6 @@ export function MemberAuthForm({
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [csrfToken, setCsrfToken] = useState(initialCsrfToken);
   const turnstileRef = useRef<TurnstileWidgetHandle>(null);
-
-  const isSignup = mode === "sign-up";
 
   useEffect(() => {
     // 토큰은 페이지(서버 컴포넌트)에서 initialCsrfToken으로 미리 받아온다 — 그래야
@@ -68,14 +56,6 @@ export function MemberAuthForm({
     event.preventDefault();
     setMessage(null);
 
-    if (isSignup && password !== confirmPassword) {
-      setMessage({
-        tone: "error",
-        text: t("passwordMismatch"),
-      });
-      return;
-    }
-
     if (!turnstileToken) {
       setMessage({
         tone: "error",
@@ -93,54 +73,28 @@ export function MemberAuthForm({
       [CSRF_HEADER_NAME]: csrfToken,
     };
 
-    const result = isSignup
-      ? await memberAuthClient.signUp.email({
-          name: name.trim(),
-          email: email.trim().toLowerCase(),
-          password,
-          callbackURL,
-          fetchOptions: { headers: authHeaders },
-        })
-      : await memberAuthClient.signIn.email({
-          email: email.trim().toLowerCase(),
-          password,
-          callbackURL,
-          fetchOptions: { headers: authHeaders },
-        });
-
-    if (result.error) {
+    try {
+      const result = await memberAuthClient.signIn.email({
+        email: email.trim().toLowerCase(), password, callbackURL,
+        fetchOptions: { headers: authHeaders },
+      });
+      if (result.error) {
+        setMessage({ tone: "error", text: t("loginFailed") });
+        return;
+      }
+      router.replace(callbackURL);
+      router.refresh();
+    } catch {
+      setMessage({ tone: "error", text: t("retryInvite") });
+    } finally {
       setIsSubmitting(false);
       turnstileRef.current?.reset();
-      setMessage({
-        tone: "error",
-        text: result.error.message ?? t("formInvalid"),
-      });
-      return;
     }
-
-    router.replace(callbackURL);
-    router.refresh();
   }
 
   return (
-    <form onSubmit={onSubmit} className="form-panel form-panel-accent flex w-full max-w-md flex-col gap-5 p-6 sm:p-8">
+    <form method="post" onSubmit={onSubmit} className="form-panel form-panel-accent flex w-full max-w-md flex-col gap-5 p-6 sm:p-8">
       <CsrfInputs token={csrfToken} />
-      {isSignup && (
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
-          {t("nameLabel")}
-          <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder={t("namePlaceholder")}
-            required
-            className="min-h-12 border border-border px-4 font-normal focus:border-primary focus:outline-none"
-          />
-          {initialName && (
-            <span className="text-xs text-muted">{t("assignedNameHint")}</span>
-          )}
-        </label>
-      )}
-
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         {t("emailLabel")}
         <input
@@ -152,23 +106,12 @@ export function MemberAuthForm({
           required
           className="min-h-12 border border-border px-4 font-normal focus:border-primary focus:outline-none"
         />
-        {isSignup && initialEmail && (
-          <span className="text-xs text-muted">{t("invitedEmailHint")}</span>
-        )}
       </label>
-
-      {isSignup && initialCohort && (
-        <div className="flex items-center justify-between border border-border bg-surface p-3 text-xs text-muted">
-          <span>{t("cohortLabel")}</span>
-          <span className="font-semibold text-primary">{initialCohort}</span>
-        </div>
-      )}
-
       <label className="flex flex-col gap-1.5 text-sm font-medium">
-        {isSignup ? t("passwordNewLabel") : t("passwordLabel")}
+        {t("passwordLabel")}
         <input
           type="password"
-          autoComplete="off"
+          autoComplete="current-password"
           minLength={8}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
@@ -177,22 +120,6 @@ export function MemberAuthForm({
           className="min-h-12 border border-border px-4 font-normal focus:border-primary focus:outline-none"
         />
       </label>
-
-      {isSignup && (
-        <label className="flex flex-col gap-1.5 text-sm font-medium">
-          {t("confirmPasswordLabel")}
-          <input
-            type="password"
-            autoComplete="off"
-            minLength={8}
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
-            placeholder="••••••••"
-            required
-            className="min-h-12 border border-border px-4 font-normal focus:border-primary focus:outline-none"
-          />
-        </label>
-      )}
 
       {message && (
         <p
@@ -225,7 +152,7 @@ export function MemberAuthForm({
         disabled={isSubmitting}
         className="form-button-primary mt-1 w-full"
       >
-        {isSubmitting ? t("processing") : isSignup ? t("signupSubmit") : t("loginSubmit")}
+        {isSubmitting ? t("processing") : t("loginSubmit")}
       </button>
     </form>
   );

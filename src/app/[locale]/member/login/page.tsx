@@ -33,12 +33,14 @@ export default async function MemberLoginPage({ params }: Props) {
         </div>
         <MemberAuthForm
           locale={locale}
-          mode="sign-in"
           turnstileSiteKey={env.turnstileSiteKey}
           initialCsrfToken={csrfToken}
-      />
+        />
         <p className="mt-5 text-sm text-muted">
           {t("loginPrompt")} <Link href="/member/signup" className="text-primary underline">{t("signupLink")}</Link>
+        </p>
+        <p className="mt-2 text-sm text-muted">
+          {t("forgotPrompt")} <Link href="/member/signup" className="text-primary underline">{t("forgotLink")}</Link>
         </p>
       </div>
     </main>

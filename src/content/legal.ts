@@ -135,11 +135,12 @@ const ko: Record<LegalDocumentKey, LegalDocument> = {
             rows: [
               ["Vercel Inc.", "웹 호스팅·배포·보안 및 서버 로그, 관리자 이미지 저장 기능", "서비스 요청 정보, 접속·오류 로그, 업로드 이미지"],
               ["Neon, Inc.", "PostgreSQL 데이터베이스 호스팅", "회원 계정·프로필·커뮤니티·운영 기록"],
+              ["Google LLC (Gmail)", "회원 초대·재인증 메일 발송", "수신 이메일, 이름, 기수, 역할, 일회용 링크"],
             ],
           },
           {
             type: "paragraph",
-            text: "인증 기능은 GLEAP 서버에서 Better Auth 소프트웨어로 처리하고 계정·세션 정보는 위 Neon 데이터베이스에 저장합니다. 현재 프로덕션에는 별도의 이메일 발송 서비스가 연결되어 있지 않습니다. Gmail 또는 Resend 등을 연결하기 전 본 방침의 수탁자와 국외 이전 내용을 먼저 갱신합니다.",
+            text: "인증 기능은 GLEAP 서버에서 Better Auth 소프트웨어로 처리하고 계정·세션 정보는 위 Neon 데이터베이스에 저장합니다. 회원 초대·재인증 메일은 GLEAP의 Gmail 계정으로 발송합니다.",
           },
         ],
       },
@@ -148,11 +149,11 @@ const ko: Record<LegalDocumentKey, LegalDocument> = {
         blocks: [
           {
             type: "paragraph",
-            text: "Vercel과 Neon은 해외 사업자가 제공하는 글로벌 클라우드 서비스이므로 서비스 운영 과정에서 개인정보가 암호화된 통신망을 통해 국외 서버에서 처리될 수 있습니다. 이전되는 항목은 위 위탁 범위와 같고, 이전 시점·방법은 서비스 이용 시 네트워크 전송, 보유기간은 위 제2항의 기간 또는 각 서비스 계약 종료 시까지입니다.",
+            text: "Vercel, Neon, Google은 해외 사업자가 제공하는 글로벌 클라우드 서비스이므로 서비스 운영 과정에서 개인정보가 암호화된 통신망을 통해 국외 서버에서 처리될 수 있습니다. 이전되는 항목은 위 위탁 범위와 같고, 이전 시점·방법은 서비스 이용 및 메일 발송 시 네트워크 전송, 보유기간은 위 제2항의 기간 또는 각 서비스 계약 종료 시까지입니다.",
           },
           {
             type: "callout",
-            text: "실제 데이터 저장 국가·리전과 개인정보 보호법상 국외 이전 근거는 Vercel·Neon 운영 콘솔 및 계약 조건을 운영진이 최종 확인해야 합니다. 리전이나 수탁자가 변경되면 변경 전에 본 방침을 개정하고 필요한 고지·동의 절차를 진행합니다.",
+            text: "실제 데이터 저장 국가·리전과 개인정보 보호법상 국외 이전 근거는 Vercel·Neon·Google 운영 콘솔 및 계약 조건을 운영진이 최종 확인해야 합니다. 리전이나 수탁자가 변경되면 변경 전에 본 방침을 개정하고 필요한 고지·동의 절차를 진행합니다.",
           },
         ],
       },
@@ -473,15 +474,15 @@ const en: Record<LegalDocumentKey, LegalDocument> = {
       {
         heading: "5. Processors and cloud services",
         blocks: [
-          { type: "table", headers: ["Provider", "Service", "Scope"], rows: [["Vercel Inc.", "Hosting, deployment, security and server logs; administrator image storage when enabled", "Request data, access/error logs and uploaded images"], ["Neon, Inc.", "PostgreSQL database hosting", "Accounts, profiles, community and operational records"]] },
-          { type: "paragraph", text: "Authentication is handled on GLEAP servers using Better Auth software, while account and session information is stored in the Neon database described above. No separate email delivery provider is currently connected to production. Before Gmail, Resend or another provider is activated, the processor and international-transfer sections of this policy will be updated." },
+          { type: "table", headers: ["Provider", "Service", "Scope"], rows: [["Vercel Inc.", "Hosting, deployment, security and server logs; administrator image storage when enabled", "Request data, access/error logs and uploaded images"], ["Neon, Inc.", "PostgreSQL database hosting", "Accounts, profiles, community and operational records"], ["Google LLC (Gmail)", "Delivery of member invitation and re-verification emails", "Recipient email, name, cohort, role and one-time link"]] },
+          { type: "paragraph", text: "Authentication is handled on GLEAP servers using Better Auth software, while account and session information is stored in the Neon database described above. Invitation and re-verification emails are sent from the GLEAP Gmail account." },
         ],
       },
       {
         heading: "6. International processing",
         blocks: [
-          { type: "paragraph", text: "Vercel and Neon are global cloud providers based outside Korea. During service operation, the information described in the processor table may therefore be transmitted over encrypted networks and processed on overseas servers. Transfer occurs continuously over the network while the service is used, and retention lasts for the periods stated in Section 2 or until the applicable service contract ends." },
-          { type: "callout", text: "The operators must confirm the actual data-storage country and region, as well as the legal basis for international transfer under Korean privacy law, in the Vercel and Neon consoles and contracts. Before a region or processor changes, this policy will be revised and any required notice or consent process will be completed." },
+          { type: "paragraph", text: "Vercel, Neon and Google are global cloud providers based outside Korea. During service operation, the information described in the processor table may therefore be transmitted over encrypted networks and processed on overseas servers. Transfer occurs over the network while the service is used and when emails are sent, and retention lasts for the periods stated in Section 2 or until the applicable service contract ends." },
+          { type: "callout", text: "The operators must confirm the actual data-storage country and region, as well as the legal basis for international transfer under Korean privacy law, in the Vercel, Neon and Google consoles and contracts. Before a region or processor changes, this policy will be revised and any required notice or consent process will be completed." },
         ],
       },
       {

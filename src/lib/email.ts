@@ -76,19 +76,22 @@ async function sendViaGmailSmtp({
           `Content-Type: text/plain; charset=UTF-8`,
           `Content-Transfer-Encoding: base64`,
           ``,
-          Buffer.from(text).toString("base64"),
+          Buffer.from(text).toString("base64").match(/.{1,76}/g)?.join(CRLF) ?? "",
           ``,
           `.`,
           ``,
         ].join(CRLF);
         socket.write(headers);
       } else {
-        socket.write(`QUIT${CRLF}`);
+        // DATA 수락 후 접속 종료 여부와 관계없이 전송 요청은 승인됐다.
+        socket.end(`QUIT${CRLF}`);
+        resolve();
       }
     }
 
     socket.on("data", (chunk: string) => {
       buffer += chunk;
+      if (!buffer.endsWith(CRLF)) return;
       const lines = buffer.split(CRLF);
       const lastLine = lines[lines.length - 2] || lines[lines.length - 1];
       const statusCode = parseInt(lastLine?.slice(0, 3) || "0", 10);
@@ -100,13 +103,16 @@ async function sendViaGmailSmtp({
 
       if (lastLine && (lastLine[3] === " " || lastLine.length === 3)) {
         buffer = "";
-        if (statusCode === 221) {
-          socket.end();
-          return resolve();
+        const expected = [220, 250, 334, 334, 235, 250, 250, 354, 250][step];
+        if (statusCode !== expected && !(step === 6 && statusCode === 251)) {
+          socket.destroy();
+          return reject(new Error("Unexpected SMTP acknowledgement"));
         }
         sendNext();
       }
     });
+
+    socket.on("close", () => reject(new Error("SMTP connection closed before acknowledgement")));
 
     socket.on("error", (err) => {
       reject(err);
@@ -152,6 +158,7 @@ export async function dispatchEmail({
   if (env.resendApiKey && env.emailFrom) {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      signal: AbortSignal.timeout(15000),
       headers: {
         Authorization: `Bearer ${env.resendApiKey}`,
         "Content-Type": "application/json",

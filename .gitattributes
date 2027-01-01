@@ -1,0 +1,2 @@
+# Drizzle records the exact bytes of each migration in its journal.
+drizzle/*.sql text eol=lf

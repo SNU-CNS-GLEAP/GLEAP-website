@@ -11,6 +11,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",
     "audit:csrf": "node scripts/audit-csrf.mjs",
+    "db:check": "node scripts/check-member-db.mjs",
+    "test:member": "node --experimental-strip-types --test tests/member*.test.mjs",
     "admin:hash": "node scripts/hash-password.mjs"
   },
   "dependencies": {

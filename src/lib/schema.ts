@@ -1,5 +1,6 @@
 import {
   boolean,
+  jsonb,
   check,
   index,
   pgTable,
@@ -9,6 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { SNSLinks } from "../content/members/types";
 import { sql } from "drizzle-orm";
 
 // 소식(게시판) 게시물. 스키마 방식은 CLAUDE.md "게시물 번역" 절의 결정을 따름:
@@ -115,10 +117,21 @@ export const authVerifications = pgTable("verification", {
 });
 
 // 운영진이 승인한 이메일 목록. 이 테이블에 있는 이메일만 회원가입할 수 있다.
-// 초대 메일 자동 발송은 나중에 붙여도 이 승인 구조는 그대로 사용한다.
+// 접근 중지는 계정 및 게시물을 삭제하지 않는다.
 export const memberAccess = pgTable("member_access", {
   id: uuid("id").primaryKey().defaultRandom(),
   email: text("email").notNull().unique(),
+  // 기존 계정도 새 초대 인증을 마칠 때까지 verifiedAt이 비어 있다.
+  invitedName: text("invited_name"),
+  rosterId: text("roster_id").unique(),
+  inviteHash: text("invite_hash").unique(),
+  inviteExpiresAt: timestamp("invite_expires_at", { withTimezone: true }),
+  inviteStatus: text("invite_status"),
+  inviteRequestedAt: timestamp("invite_requested_at", { withTimezone: true }),
+  verifiedUserId: text("verified_user_id").unique(),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+  cohort: text("cohort"),
   role: text("role").notNull().default("member"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -133,6 +146,11 @@ export const memberProfiles = pgTable("member_profiles", {
   cohort: text("cohort"),
   bio: text("bio"),
   interests: text("interests").array().notNull().default([]),
+  // 회원이 저장한 링크 전체. cohorts 파일의 links와 모양이 같다. null이면 아직 저장한 적이 없는 것.
+  links: jsonb("links").$type<SNSLinks>(),
+  // "전체 공개 수정 요청 중" 표시. 공개 페이지는 이 값을 읽지 않고, 관리자 화면의 요청 목록에만 쓴다.
+  publishLinks: boolean("publish_links").notNull().default(false),
+  // 아래 두 열은 links로 대체됐다. 배포가 안정된 뒤 별도 마이그레이션에서 지운다. 새로 쓰지 말 것.
   instagramUrl: text("instagram_url"),
   githubUrl: text("github_url"),
   role: text("role").notNull().default("member"),

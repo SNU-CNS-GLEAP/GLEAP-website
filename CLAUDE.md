@@ -117,7 +117,14 @@ ADMIN_PASSWORD_HASH=
 SESSION_SECRET=
 BETTER_AUTH_SECRET=
 BETTER_AUTH_URL=
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
 ```
+
+메일 발송(`GMAIL_SMTP_*`, `RESEND_API_KEY`) 등 선택 항목은 `.env.example`과 `src/lib/env.ts` 참고.
+
+- **`BETTER_AUTH_URL`은 Vercel의 Production과 Preview에서 모두 `https://`로 시작하는 주소여야 한다.**
+  경로 없이 도메인까지만 적는다. `http://localhost:3000`이 들어 있으면 빌드가 실패한다(로컬 개발 서버에서만 허용)
 
 - Vercel의 Neon 연동은 `vercel env pull` 시 `PGHOST`/`POSTGRES_URL`/`POSTGRES_PRISMA_URL` 등
   레거시 호환용 변수를 15개 가까이 같이 내려준다. **우리는 `@neondatabase/serverless`만 쓰므로
@@ -372,11 +379,29 @@ Neon이 소식 게시물의 유일한 저장소라, 실수로 지우거나 DB �
   줄을 같은 파일의 `members`로 옮기면 공개된다
   - 이름은 렌더링이 아니라 `members/index.ts`에서 제거한다. 클라이언트 컴포넌트에 넘긴 prop은
     화면에 안 그려도 HTML에 실리기 때문. 화면에는 `cohorts`만 쓰고, 이름이 든 원본
-    `cohortRecords`는 `member-auth.ts`(가입 시 기수 자동 연동) 같은 서버 로직에서만 쓸 것
+    `cohortRecords`는 `member-roster.ts`(관리자 화면의 구성원 연결) 같은 서버 로직에서만 쓸 것
+  - **DB 회원과의 연결**: `member_access.roster_id`에 `14-홍길동`처럼 기수 + 이름을 저장한다
+    (`member-roster.ts`의 `rosterKey()`). 명단 파일에 ID를 따로 적지 않으므로 담당자는 줄만 옮기면
+    된다. 비공개 멤버는 연결 목록에 나오지 않는다. 같은 기수에 동명이인이 있으면 빌드가 실패하니
+    이름을 A/B로 구분하고, 명단의 이름을 고치면 관리자 화면에서 다시 연결할 것
   - `index.ts`에 `server-only`를 걸어, 클라이언트 컴포넌트가 명단을 값으로 import하면
     빌드가 실패한다(타입 import는 무관)
   - **한계: 레포가 public이라 `cohorts/*.ts`와 git 히스토리에는 이름이 그대로 보인다.**
     이 장치는 웹사이트 노출만 막는다
+- **구성원 페이지는 `cohorts/*.ts`만 읽는다 (2026-12-31 재확인).** DB를 섞지 말 것 — 편집자가 ts 파일만
+  고치면 그대로 보이는 게 원칙이고, DB를 읽는 순간 정적 페이지도 깨진다
+  - 회원이 `/member/profile`에서 링크를 저장하면 회원 전용 명단에만 바로 반영된다. 링크 영역 안의
+    "전체 공개 수정 요청"은 링크만 저장하고(다른 칸은 그대로), 누르면 `/member/admin`에 현재 공개된 링크와의 차이, 고칠 파일, 붙여넣을 `links` 줄이 나온다.
+    편집자가 파일을 고쳐 배포하면 두 값이 같아져 요청이 목록에서 저절로 빠진다
+  - 요청을 저장하는 테이블은 따로 없다. 관리자 화면을 열 때 `publish_links`가 참인 회원의 `links`와
+    `cohorts` 파일(`roster_id`로 찾음)을 비교해 다른 것만 보여준다(`member-community.ts`의
+    `getLinkRequests()`). 그래서 회원마다 최신 상태 하나뿐이고 요청 이력은 남지 않는다
+  - 링크는 `member_profiles.links`(jsonb)에 `SNSLinks`와 같은 모양으로 저장한다. 종류를 늘릴 때는
+    `types.ts`의 `SNSLinks`/`SNSLinksOrder`, `public/icons/`, `messages/*.json`(`MemberCard`의 이름,
+    `MemberArea`의 `linkInvalid_*`), `MemberProfileForm.tsx`의 예시 주소를 고친다. DB 변경은 필요 없다
+  - `publish_links`는 "공개 수정 요청 중" 표시다. 예전 `instagram_url`/`github_url` 열은 더 쓰지 않으며,
+    배포가 안정된 뒤 지운다(같은 배포에서 지우면 그 사이 옛 버전이 오류를 낸다). 지우는 마이그레이션에서는
+    `links`가 null인 회원의 값을 먼저 옮길 것
 - **사진 없는 카드 (2026-12-29)**: Alumni 페이지도 사진 칸을 표시한다. `photo`가 없으면
   `PlaceholderPortrait.tsx`의 얼굴 없는 사람 모양이 들어간다. 머리 7종 × 색 5종을 **기수
   번호와 명단 순서로만** 배정한다 — 실제 인물의 특징을 반영하면 이름을 가린 의미가 없어지므로 금지.
@@ -579,25 +604,36 @@ DB 기반 콘텐츠(소식 게시판)를 관리자가 볼 때는 그 페이지�
 정식 인증 라이브러리(`better-auth`)를 Neon/Drizzle 위에 얹은 구조로, 회원가입은 공개 가입이
 아니라 **사전 승인된 이메일만 가입 가능**(초대 기반, [프로젝트 성격] 원칙과 동일).
 
+> **2026-12-31 갱신 — 초대 링크 방식으로 변경.** 공개 가입 API는 껐다(`disableSignUp`). 운영진이
+> `/member/admin`에서 이메일을 등록하면 1시간짜리 일회용 링크가 메일로 가고, 회원은 그 링크에서
+> 비밀번호를 정한다(`src/lib/member-invitations.ts`). `/member/signup`은 등록된 이메일을 넣으면 같은
+> 링크를 다시 보내는 페이지로, 재인증·비밀번호 분실·초대 메일 분실에 공용으로 쓴다(5분 간격).
+> 링크를 쓰기 전까지 기존 로그인은 유지된다. 자세한 운영 절차는 `docs/member-neon-auth-setup.md` 참고.
+
 ### 파일 구조
 
 | 경로 | 역할 |
 |---|---|
 | `src/lib/member-auth.ts` | 핵심. `betterAuth()` 인스턴스(`memberAuth`) 생성 + 세션 체크 함수(`getCurrentMember`, `requireMember`) |
-| `src/lib/member-auth-client.ts` | 브라우저용(`"use client"`) 클라이언트 — 로그인/가입 폼이 여기로 sign-in/sign-up 호출 |
-| `src/lib/member-community.ts` | 회원 게시판(글/댓글/좋아요) Drizzle 쿼리 |
+| `src/lib/member-auth-client.ts` | 브라우저용(`"use client"`) 클라이언트 — 로그인 폼이 여기로 sign-in 호출 |
+| `src/lib/member-invitations.ts` | 초대·재인증 링크 발급(`issueInvitation`)과 사용 처리(`acceptInvitation`) |
+| `src/lib/member-roster.ts` | `cohorts` 파일의 구성원과 DB 회원 연결(`roster_id`), 이름·기수·이메일 자동 채움 |
+| `src/lib/member-links.ts` | 프로필 링크 검사·비교 규칙. 프로필 폼과 서버가 같이 쓴다 |
+| `src/lib/member-policy.ts` | DB 없이 테스트할 수 있는 작은 규칙(초대 상태, 기수 형식, 사이트 주소 검사) |
+| `src/lib/member-community.ts` | 회원 프로필·게시판(글/댓글/좋아요)·공개 수정 요청 Drizzle 쿼리 |
 | `src/lib/member-email.ts` | 인증·초대 메일 발송. **별도 패키지 없이** 직접 구현 — Gmail은 Node `tls` 모듈로 SMTP 직접 통신, 또는 Resend는 `fetch`로 API 직접 호출 |
 | `src/lib/schema.ts` | 기존 `posts` 테이블과 같은 파일에 Better Auth/회원 테이블도 함께 정의 |
 | `src/app/api/auth/[...all]/route.ts` | Better Auth의 모든 엔드포인트(로그인/로그아웃/세션/이메일인증 등)를 받는 catch-all 라우트 한 개 (`toNextJsHandler`) |
-| `src/app/[locale]/member/*` | 페이지 전체 — `login`, `signup`, 대시보드, `community`(글 목록/작성/상세/수정), `profile`, `members`(명단), `admin`(초대·권한 관리) |
-| `src/components/member/*` | `MemberAuthForm`, `MemberLogoutButton`, `MemberCommentForm`, `MemberPostForm`, `MemberProfileForm` |
+| `src/app/[locale]/member/*` | 페이지 전체 — `login`, `signup`, 대시보드, `community`(글 목록/작성/상세/수정), `profile`, `members`(명단), `admin`(초대·권한·공개 수정 요청 관리) |
+| `src/components/member/*` | `MemberAuthForm`(로그인), `MemberActivationForm`(이메일 입력·비밀번호 설정), `RosterSelect`(공개 구성원 연결), `MemberProfileForm`, `MemberPostForm`, `MemberCommentForm`, `MemberLogoutButton` |
 
 ### 스키마 (전부 `src/lib/schema.ts`)
 
 - Better Auth 표준 테이블 4개: `user`, `session`, `account`, `verification` — 라이브러리가
   요구하는 고정 구조. `betterAuth()`의 `drizzleAdapter(db, { schema: {...} })`로 연결
-- 동아리 자체 테이블: `memberAccess`(가입 허용 이메일+역할 — Better Auth엔 초대 전용 가입
-  기능이 없어서 직접 만든 allowlist), `memberProfiles`(기수·자기소개·SNS 링크), `memberPosts`/
+- 동아리 자체 테이블: `memberAccess`(승인된 이메일·역할·기수, 초대와 인증 상태, 공개 구성원 연결
+  `roster_id` — Better Auth엔 초대 전용 가입 기능이 없어서 직접 만든 allowlist),
+  `memberProfiles`(기수·자기소개·링크), `memberPosts`/
   `memberComments`/좋아요·싫어요, `memberActivityLogs`
 
 ### 호출 패턴
@@ -605,16 +641,16 @@ DB 기반 콘텐츠(소식 게시판)를 관리자가 볼 때는 그 페이지�
 ```ts
 export const memberAuth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", schema: { user, session, account, verification } }),
-  emailAndPassword: { enabled: true, minPasswordLength: 8, requireEmailVerification: false },
+  emailAndPassword: { enabled: true, disableSignUp: true, requireEmailVerification: true },
   hooks: { before: createAuthMiddleware(async (ctx) => {
-    // 가입 요청 이메일이 memberAccess에 없으면 여기서 막음 (초대 전용 가입의 실제 구현부)
+    // 로그인할 때 memberAccess를 조회해, 메일 링크로 인증하지 않았거나 중지된 회원을 막음
   }) },
 });
 ```
 
 페이지·Server Action은 전부 맨 앞에 `await requireMember(locale)`을 호출한다 — 세션 없으면
 로그인 페이지로 redirect, 있으면 `{ user, role }` 반환. **매 호출마다 `memberAccess`도 다시
-조회**하므로, 운영진이 `/member/admin`에서 권한을 회수하면 이미 로그인된 세션이라도 다음
+조회**하므로, 운영진이 `/member/admin`에서 접근을 중지하면 이미 로그인된 세션이라도 다음
 요청부터 즉시 막힌다.
 
 > 옛 `/community/*`(Supabase 버전) 페이지는 2026-08-24에 삭제 완료 — 위
@@ -989,7 +1025,7 @@ CSRF 11건 항목). 실질적으로는 이중 방어(defense in depth)이지, �
 - **클라이언트 폼**: Nav/MobileNav의 로그아웃 폼은 `admin` 화면에서만 렌더되고 SSG
   페이지 위에 얹혀 있어(`cookies()`를 읽는 순간 SSG가 깨짐) 이미 CSR로 호출 중인
   `/api/session-status`가 `csrfToken`도 함께 내려주도록 확장해 재사용한다.
-  **`MemberAuthForm`(로그인/가입)은 여기서 예외로 뺐다**(2026-08-30) — 스캐너는 JS를
+  **`MemberAuthForm`(로그인)과 `MemberActivationForm`(가입 페이지)은 여기서 예외로 뺐다**(2026-08-30) — 스캐너는 JS를
   실행하지 않고 raw HTML만 보므로, 클라이언트에서 fetch로 채우는 방식은 "값이 빈
   hidden 필드"로 보인다. 그래서 `/member/login`·`/member/signup` 페이지(서버 컴포넌트)가
   `getCsrfToken()`으로 토큰을 발급해 `initialCsrfToken` prop으로 내려준다. 이 호출로 두
@@ -999,8 +1035,7 @@ CSRF 11건 항목). 실질적으로는 이중 방어(defense in depth)이지, �
   hidden input 값을 `x-csrf-token` 헤더로도 같이 보낸다
 - **검증**: Server Action은 맨 앞에서 `assertCsrfToken(formData)`(`src/lib/csrf.ts`)를
   호출 — 폼의 hidden 필드 값이 쿠키 비밀값에 대한 유효한 HMAC이 아니면(timing-safe 비교)
-  예외를 던진다. `MemberAuthForm`이 쓰는 better-auth 경로(`/sign-in/email`,
-  `/sign-up/email`)는 `src/lib/member-auth.ts`의 `hooks.before`에서
+  예외를 던진다. `MemberAuthForm`이 쓰는 better-auth 경로(`/sign-in/email`)는 `src/lib/member-auth.ts`의 `hooks.before`에서
   `verifyCsrfHeaderToken()`으로 `x-csrf-token` 헤더 값을 검증한다 — better-auth의
   `ctx.headers`는 `next/headers`의 `cookies()`를 못 써서 raw `Cookie` 헤더 문자열을
   직접 파싱함(`readCsrfCookieFromHeader`)

@@ -8,17 +8,19 @@
 
 - 소개 / 구성원 / 활동 소개 / 소식(게시판) 페이지로 이루어진 가벼운 사이트
 - 한국어·영어 두 언어 지원 (`/ko/...`, `/en/...`)
-- 관리자 계정 1개로 소식 게시판 글을 작성·수정 (회원가입 없음)
+- 관리자 계정 1개로 소식 게시판 글을 작성·수정
+- 운영진이 초대한 회원만 쓰는 회원 공간 (프로필, 회원 명단, 자유게시판)
 - 운영 비용 0원 (Vercel Hobby + Neon 무료 티어)
 
 ## 기술 스택
 
 - **Next.js** (App Router, TypeScript, Tailwind CSS) — [next-memo.md](next-memo.md)에 설명 정리 중
-- **Neon Postgres** — 게시판 데이터 저장, [Drizzle ORM](https://orm.drizzle.team/)으로 스키마 관리
+- **Neon Postgres** — 게시판과 회원 데이터 저장, [Drizzle ORM](https://orm.drizzle.team/)으로 스키마 관리
 - **Vercel Blob** — 게시글 에디터에서 업로드하는 이미지 저장 (Hobby 무료 티어: 1GB 저장 / 10GB 전송)
 - **Vercel** — 호스팅. `git push`가 곧 배포
 - *next-intl* — 다국어(i18n)
 - *iron-session* — 관리자 로그인
+- *Better Auth* — 회원 로그인
 
 조합 선택의 기준은 [CLAUDE.md의 "스택" 섹션](CLAUDE.md#스택)에 정리하고 있습니다.
 
@@ -68,7 +70,8 @@ npm run dev
 ```
 src/
   app/[locale]/       페이지 라우트 (ko/en 둘 다 이 안에서 처리)
-    admin/            관리자 로그인 + 대시보드
+    write/            관리자 로그인 + 대시보드
+    member/           회원 공간 (로그인, 프로필, 게시판, 회원 승인 관리)
     members/, activities/, news/  각 메뉴 페이지
   components/         공용 UI 컴포넌트 (Nav, Footer, MemberCard 등)
   content/            소개/구성원/활동 콘텐츠 — DB가 아니라 코드로 관리
@@ -95,6 +98,13 @@ drizzle/              DB 마이그레이션 파일 (자동 생성, 직접 수정
   **반드시 1:1(정사각형)로 미리 잘라서** 넣어주세요 — 가로/세로 비율이 안 맞으면 화면에서
   자동으로 잘리거나 화질이 흐려집니다.
 
+**회원 초대** — 회원 공간의 `/ko/member/admin`에서 이메일을 등록하면 비밀번호 설정 링크가 메일로
+갑니다. 메일을 잃어버렸거나 비밀번호를 잊은 회원은 `/ko/member/signup`에서 직접 다시 받을 수 있습니다.
+
+**공개 링크 수정 요청 처리** — 회원이 프로필에서 "전체 공개 수정 요청"을 누르면 `/ko/member/admin`에
+표시됩니다. 화면에 나온 기수 파일에서 그 회원의 `links`를 표시된 줄로 바꾸고 배포하면 공개 구성원
+페이지에 반영되고, 요청은 목록에서 저절로 사라집니다.
+
 **관리자 비밀번호 변경** — bcrypt 해시를 새로 만들어 Vercel의 `ADMIN_PASSWORD_HASH`
 환경변수를 교체하고 Redeploy.
 
@@ -104,6 +114,9 @@ drizzle/              DB 마이그레이션 파일 (자동 생성, 직접 수정
 npm run db:generate   # 변경분으로 마이그레이션 SQL 생성
 npm run db:migrate    # 지금 .env.local이 가리키는 DB에 적용
 ```
+
+배포할 때는 빌드 전에 자동으로 적용됩니다. 회원 DB 점검과 배포 전 확인 사항은
+[docs/member-neon-auth-setup.md](docs/member-neon-auth-setup.md)에 있습니다.
 
 ## 배포
 

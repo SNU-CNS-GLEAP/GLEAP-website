@@ -25,11 +25,12 @@ export type SNSLinks = {
   instagram?: string;
   github?: string;
   linkedin?: string;
+  homepage?: string;
 };
 
-// 공개 순서 기준: 가장 formal한 것부터. (LinkedIn, GitHub, Tistory, Naver Blog, Instagram)
+// 공개 순서 기준: 가장 formal한 것부터. (LinkedIn, GitHub, 개인 홈페이지, Tistory, Naver Blog, Instagram)
 export const SNSLinksOrder = [
-  "linkedin", "github", "tistory", "naverblog", "instagram"
+  "linkedin", "github", "homepage", "tistory", "naverblog", "instagram"
 ] as const;
 
 

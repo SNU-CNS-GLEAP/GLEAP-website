@@ -1,6 +1,6 @@
 # Cloudflare Turnstile 설정
 
-회원 로그인·회원가입과 관리자 로그인을 Cloudflare Turnstile로 보호한다. 브라우저 위젯만 신뢰하지 않고 모든 인증 요청에서 서버 검증을 강제한다.
+회원 로그인, 비밀번호 설정 링크 요청·사용, 관리자 로그인을 Cloudflare Turnstile로 보호한다. 브라우저 위젯만 신뢰하지 않고 모든 인증 요청에서 서버 검증을 강제한다.
 
 ## Vercel 환경변수
 
@@ -17,7 +17,7 @@ Production에는 Cloudflare Turnstile 대시보드에서 발급한 운영 키를
 
 ## 보호 범위
 
-- 회원가입: Better Auth `/sign-up/email`
+- 가입 페이지(`/member/signup`)의 링크 요청과 비밀번호 설정: 서버 액션에서 Cloudflare Siteverify 직접 검증
 - 회원 로그인: Better Auth `/sign-in/email`
 - 관리자 로그인: Next.js 서버 액션에서 Cloudflare Siteverify 직접 검증
 

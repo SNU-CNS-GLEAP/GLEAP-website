@@ -48,13 +48,13 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
 ### 소괄호 `(dashboard)` — 라우트 그룹
 
 URL에는 안 나타나지만 레이아웃을 묶을 때 쓴다. 이 프로젝트의
-`src/app/[locale]/admin/(dashboard)/`가 예시 — `(dashboard)`는 URL 경로에서
+`src/app/[locale]/write/(dashboard)/`가 예시 — `(dashboard)`는 URL 경로에서
 빠지고(`/ko/admin`으로 그대로 노출), 그 안의 `layout.tsx`에서만 로그인 체크
-(`requireAdmin()`)를 걸어서 로그인 페이지(`admin/login`)는 그 체크에서 제외한다.
+(`requireAdmin()`)를 걸어서 로그인 페이지(`write/login`)는 그 체크에서 제외한다.
 
 ### `actions.ts` — Server Actions
 
-`admin/login/actions.ts`, `admin/(dashboard)/actions.ts`처럼 파일 맨 위에
+`write/login/actions.ts`, `write/(dashboard)/actions.ts`처럼 파일 맨 위에
 `"use server"`를 선언하면, 그 안의 함수는 브라우저에서 직접 호출해도 서버에서
 실행된다. 폼 제출(로그인/로그아웃)에 API route 없이 바로 쓸 수 있는 이유.
 

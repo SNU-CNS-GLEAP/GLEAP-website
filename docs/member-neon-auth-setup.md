@@ -50,7 +50,6 @@ npm run db:check
 2. Production과 Preview의 `BETTER_AUTH_URL`이 `https://` 주소인지 확인합니다.
 3. `main`에 머지하기 전에 Neon에서 운영 DB의 백업 브랜치를 만듭니다.
 4. 기존 회원도 재인증 전에는 로그인할 수 없습니다. 배포 후 `/ko/member/signup`에서 비밀번호 설정 링크를 받도록 안내합니다.
-5. 메일 발송을 켜기 전에 개인정보처리방침(`src/content/legal.ts`)에 실제 발송 서비스와 국외 이전 정보를 반영합니다.
 
 ## 3. 인증과 초대 메일
 
